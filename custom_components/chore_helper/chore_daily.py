@@ -7,7 +7,7 @@ from datetime import date, timedelta
 from dateutil.relativedelta import relativedelta
 from homeassistant.config_entries import ConfigEntry
 
-from . import const
+from . import const, helpers
 from .chore import Chore
 
 
@@ -20,7 +20,8 @@ class DailyChore(Chore):
         """Read parameters specific for Daily Chore Frequency."""
         super().__init__(config_entry)
         config = config_entry.options
-        self._period = config.get(const.CONF_PERIOD)
+        period = config.get(const.CONF_PERIOD)
+        self._period = helpers.to_period(period) if period is not None else None
 
     def _add_period_offset(self, start_date: date) -> date:
         return start_date + timedelta(days=self._period)
