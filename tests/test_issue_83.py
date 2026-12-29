@@ -14,7 +14,7 @@ from homeassistant.util import dt as dt_util
 from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
 from custom_components import chore_helper
-from custom_components.chore_helper import const
+from custom_components.chore_helper import const, helpers
 
 CALENDAR = "calendar.chores"
 CHORE = "sensor.test_chore"
@@ -194,6 +194,7 @@ async def test_event_cleared_without_due_dates(
     assert hass.states.get(CALENDAR).attributes["message"] == "Test chore"
 
     chore = hass.data[const.DOMAIN][const.SENSOR_PLATFORM][CHORE]
+    chore._loaded_on = helpers.now().date()  # Do not load the dates again
     chore._due_dates.clear()
     chore.update_state()
     freezer.tick(timedelta(seconds=61))

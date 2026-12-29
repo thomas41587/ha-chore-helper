@@ -8,7 +8,7 @@
                     "name": "Friendly name",
                     "hidden": "Hide in calendar",
                     "frequency": "Frequency",
-                    "manual_update": "Manual update - sensor state updated manually by a service (Blueprint)",
+                    "manual_update": "Manual update - the state only changes when an automation calls an action such as update_state",
                     "icon_normal": "Icon (mdi:broom) - optional",
                     "icon_tomorrow": "Icon due tomorrow (mdi:bell-outline) - optional",
                     "icon_today": "Icon due today (mdi:bell) - optional",
@@ -62,7 +62,7 @@
                 "data": {
                     "hidden": "Hide in calendar",
                     "frequency": "Frequency",
-                    "manual_update": "Manual update - sensor state updated manually by a service (Blueprint)",
+                    "manual_update": "Manual update - the state only changes when an automation calls an action such as update_state",
                     "icon_normal": "Icon (mdi:broom) - optional",
                     "icon_tomorrow": "Icon due tomorrow (mdi:bell-outline) - optional",
                     "icon_today": "Icon due today (mdi:bell) - optional",
@@ -117,7 +117,7 @@
     "services": {
         "add_date": {
             "name": "Add date",
-            "description": "Manually add chore date.",
+            "description": "Add a due date to a chore. Chores with the frequency Manual are only due on dates added this way.",
             "fields": {
                 "entity_id": {
                     "name": "Entity ID",
@@ -191,7 +191,7 @@
         },
         "update_state": {
             "name": "Update state",
-            "description": "Update the entity state and attributes. Used with the manual_update option, do defer the update after changing the automatically created schedule by automation triggered by the chore_helper_loaded event.",
+            "description": "Recalculate the state and attributes from the loaded due dates. Only needed for chores with the option Manual update, at the end of an automation triggered by the chore_helper_loaded event.",
             "fields": {
                 "entity_id": {
                     "name": "Entity ID",

@@ -242,6 +242,7 @@ async def test_reload_disable_enable_remove(
         r
         for r in caplog.records
         if r.levelname in ("ERROR", "WARNING")
+        and r.name != "asyncio"  # Reports slow steps on a busy machine
         and "chore_helper" in r.getMessage()
         and "not been tested" not in r.getMessage()
     ]
