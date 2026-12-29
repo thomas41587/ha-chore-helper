@@ -111,6 +111,15 @@ def general_schema_definition(
                 step=1,
             )
         ),
+        optional(const.CONF_UPCOMING_DAYS, handler.options): selector.NumberSelector(
+            selector.NumberSelectorConfig(
+                min=0,
+                max=365,
+                mode=selector.NumberSelectorMode.BOX,
+                step=1,
+                unit_of_measurement="day(s)",
+            )
+        ),
         optional(ATTR_HIDDEN, handler.options, False): bool,
         optional(const.CONF_MANUAL, handler.options, False): bool,
         optional(

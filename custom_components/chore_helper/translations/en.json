@@ -14,6 +14,7 @@
                     "icon_today": "Icon due today (mdi:bell) - optional",
                     "icon_overdue": "Icon overdue (mdi:bell-alert) - optional",
                     "forecast_dates": "Number of future due dates to forecast",
+                    "upcoming_days": "Upcoming this many days before the due date (empty: always) - optional",
                     "show_overdue_today": "Show overdue chore today on calendar"
                 }
             },
@@ -68,6 +69,7 @@
                     "icon_today": "Icon due today (mdi:bell) - optional",
                     "icon_overdue": "Icon overdue (mdi:bell-alert) - optional",
                     "forecast_dates": "Number of future due dates to forecast",
+                    "upcoming_days": "Upcoming this many days before the due date (empty: always) - optional",
                     "show_overdue_today": "Show overdue chore today on calendar"
                 }
             },

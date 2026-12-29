@@ -192,6 +192,18 @@ class Chore(RestoreEntity):
         return self._overdue_days
 
     @property
+    def upcoming(self) -> bool:
+        """Return whether the chore is due within the configured number of days."""
+        if self._next_due_date is None:
+            return False
+        upcoming_days = self.config_entry.options.get(const.CONF_UPCOMING_DAYS)
+        if upcoming_days is None:
+            return True
+        # The number selector stores floats
+        days = (self._next_due_date - helpers.now().date()).days
+        return days <= int(upcoming_days)
+
+    @property
     def offset_dates(self) -> str:
         """Return offset_dates attribute."""
         return self._offset_dates
@@ -240,6 +252,7 @@ class Chore(RestoreEntity):
             const.ATTR_OVERDUE: self.overdue,
             const.ATTR_OVERDUE_DAYS: self.overdue_days,
             const.ATTR_NEXT_DATE: self.next_due_date,
+            const.ATTR_UPCOMING: self.upcoming,
             const.ATTR_OFFSET_DATES: self.offset_dates,
             const.ATTR_ADD_DATES: self.add_dates,
             const.ATTR_REMOVE_DATES: self.remove_dates,
