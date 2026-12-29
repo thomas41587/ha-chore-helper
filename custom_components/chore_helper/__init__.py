@@ -1,7 +1,7 @@
 """Custom integration to manage household chores with Home Assistant.
 
 For more details about this integration, please refer to
-https://github.com/bmcclure/ha-chore-helper
+https://github.com/thomas41587/ha-chore-helper
 """
 
 from __future__ import annotations

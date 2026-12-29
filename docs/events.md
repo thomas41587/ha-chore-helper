@@ -1,6 +1,6 @@
-Added the events `chore_helper_due`, `chore_helper_overdue` and `chore_helper_completed`, and a blueprint, so one automation can handle all chores (#82).
+# Events and notifications
 
-## Events
+[Back to the overview](../README.md)
 
 Chore Helper fires an event when something happens to a chore. One automation that listens to these events handles all chores, including chores you add later.
 
@@ -24,7 +24,7 @@ Chore Helper fires an event when something happens to a chore. One automation th
 | `last_completed` | When the chore was completed. Only for `chore_helper_completed`.                    |
 | `last_completed_by` | The person who completed the chore, or `null`. Only for `chore_helper_completed`. |
 
-### One automation for all chores
+## One automation for all chores
 
 Replace `notify.mobile_app_my_phone` with the notify action of your phone:
 
@@ -49,9 +49,9 @@ actions:
 
 Keep `mode: queued`: several chores can become due at the same moment, and the default mode would skip all but the first. To call your own script instead, use it as the action and pass `{{ trigger.event.data.entity_id }}` to it.
 
-### Blueprint
+## Blueprint
 
-The blueprint does the same without YAML. HACS does not install blueprints, so import it once:
+The blueprint does the same without YAML. The Marketplace does not install blueprints with an integration, so import it once:
 
 1. Go to **Settings** > **Automations & scenes** > **Blueprints** and select **Import blueprint**.
 2. Enter `https://github.com/thomas41587/ha-chore-helper/blob/main/blueprints/automation/chore_helper/chore_notification.yaml`.

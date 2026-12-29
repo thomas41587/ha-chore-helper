@@ -1,4 +1,12 @@
-Added: chores can put their next due date into an existing calendar, such as a shared family calendar (#57).
+# Calendars
+
+[Back to the overview](../README.md)
+
+## The chore calendar
+
+All chores that are not hidden share one calendar, `calendar.chores`. It is created with the first visible chore and stays while at least one visible chore is loaded. When the last visible chore is removed, disabled or hidden, the calendar disappears by itself.
+
+The calendar also shows forecast dates after the next one. They are exact for "every" chores. For "after" chores they are an estimate, because they depend on when you complete the chore.
 
 ## Use an existing calendar
 
@@ -11,7 +19,7 @@ The family calendar gets one all-day event "Vacuum" on 12 January. When you comp
 chore, that event is replaced by one for the next due date.
 
 - Only the next due date is written, not the forecast.
-- If the chore has a due time, the event starts at that time and lasts one hour.
+- If the chore has a due time, the event starts at that time and lasts 30 minutes.
 - The chore's notes become the description of the event.
 - The built-in calendar does not change. "Hide in calendar" only applies to the built-in
   calendar.

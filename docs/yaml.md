@@ -1,6 +1,6 @@
-Chores can be created in YAML, and the new action `chore_helper.export` returns all chores as YAML (#77).
+# Chores in YAML
 
-## Chores in YAML
+[Back to the overview](../README.md)
 
 You can write chores in `configuration.yaml` or in a package, for example to create many by copy and paste:
 

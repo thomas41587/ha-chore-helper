@@ -515,6 +515,6 @@ if (globalThis.customElements && !customElements.get(CARD_TYPE)) {
     name: `Chore Helper: ${translate(pageLanguage(), "card_name")}`,
     description: translate(pageLanguage(), "card_description"),
     preview: true,
-    documentationURL: "https://github.com/bmcclure/ha-chore-helper",
+    documentationURL: "https://github.com/thomas41587/ha-chore-helper",
   });
 }

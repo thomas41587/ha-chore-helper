@@ -23,8 +23,7 @@ from pytest_homeassistant.common import (
 
 from custom_components.chore_helper import const
 
-DOCS = Path(__file__).parent.parent / "docs" / "changes" / "issue-42.md"
-needs_docs = pytest.mark.skipif(not DOCS.exists(), reason="Docs were merged")
+DOCS = Path(__file__).parent.parent / "docs" / "owners.md"
 CHORE = "sensor.test_chore"
 ANNA = "person.anna"
 BEN = "person.ben"
@@ -145,7 +144,6 @@ async def test_completed_by_restored(hass: HomeAssistant, setup_chore) -> None:
     assert attributes[const.ATTR_LAST_COMPLETED_BY] == ANNA
 
 
-@needs_docs
 async def test_documented_automation(hass: HomeAssistant, setup_chore, freezer) -> None:
     """The documented automation tells each owner about their due chores."""
     freezer.move_to("2026-01-06 07:59:00+00:00")
@@ -180,7 +178,6 @@ async def test_documented_automation(hass: HomeAssistant, setup_chore, freezer) 
     )
 
 
-@needs_docs
 async def test_documented_dashboard_template(hass: HomeAssistant, setup_chore) -> None:
     """The documented dashboard template lists the chores of one person."""
     await setup_chore("Mop", owners=[ANNA])

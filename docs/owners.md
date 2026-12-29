@@ -1,6 +1,6 @@
-Chores can have owners, and the `complete` action records who completed a chore (#42).
+# Owners
 
-### Owners
+[Back to the overview](../README.md)
 
 Choose one or more people in the optional **Owners** field when you create or edit a chore. Leave it empty if the chore belongs to nobody in particular.
 
@@ -25,7 +25,7 @@ data:
   completed_by: person.anna
 ```
 
-#### A dashboard for each person
+## A dashboard for each person
 
 This dashboard has one view per person. A shared chore appears in the view of each of its owners. Replace the names and the person entity IDs with your own.
 
@@ -51,7 +51,7 @@ views:
           {%- endfor %}
 ```
 
-#### Notify the owners of a due chore
+## Notify the owners of a due chore
 
 Every morning, this automation sends each person one message with their own chores that are due today or overdue. List each person with the notify entity of their phone under `phones`.
 
