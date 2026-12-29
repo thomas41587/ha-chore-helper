@@ -17,6 +17,7 @@ import voluptuous as vol
 
 from . import calendar_sync, const, events, helpers
 from .const import LOGGER
+from .create_action import async_register_create_action
 from .people import async_get_completed_by
 from .yaml_config import (
     CONF_CHORES,
@@ -211,6 +212,7 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     hass.services.async_register(
         const.DOMAIN, "clear_dates", handle_clear_dates, schema=CLEAR_DATES_SCHEMA
     )
+    async_register_create_action(hass)
     async_register_export(hass)
     async_import_chores(hass, config.get(const.DOMAIN, {}).get(CONF_CHORES, []))
     return True

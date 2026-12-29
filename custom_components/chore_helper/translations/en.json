@@ -222,6 +222,60 @@
                     "description": "The chore sensor entity_id"
                 }
             }
+        },
+        "create": {
+            "name": "Create",
+            "description": "Create a new chore. Every user can do this, not only administrators.",
+            "fields": {
+                "name": {
+                    "name": "Name",
+                    "description": "Name of the chore."
+                },
+                "frequency": {
+                    "name": "Frequency",
+                    "description": "How the due dates are calculated. \"Every\" follows a fixed schedule, \"After\" counts from the last completion."
+                },
+                "period": {
+                    "name": "Period",
+                    "description": "The number of days, weeks, months or years, depending on the frequency."
+                },
+                "start_date": {
+                    "name": "Start date",
+                    "description": "First day of the schedule. Today if empty."
+                },
+                "chore_day": {
+                    "name": "Due day",
+                    "description": "Day of the week. Only for weekly and monthly frequencies. With a monthly frequency it is the first such day of the month."
+                },
+                "day_of_month": {
+                    "name": "Day of month",
+                    "description": "Only for monthly frequencies. Not used if a due day is set."
+                },
+                "date": {
+                    "name": "Due date (mm/dd)",
+                    "description": "Month and day. Only for yearly frequencies."
+                },
+                "icon": {
+                    "name": "Icon",
+                    "description": "Icon while the chore is not due."
+                },
+                "due_time": {
+                    "name": "Due time",
+                    "description": "Time of day the chore is due. All day if empty."
+                },
+                "notes": {
+                    "name": "Notes",
+                    "description": "Additional information about the chore."
+                },
+                "owners": {
+                    "name": "Owners",
+                    "description": "The persons who are responsible for the chore."
+                },
+                "upcoming_days": {
+                    "name": "Upcoming days",
+                    "description": "The number of days before the due date from which the chore counts as upcoming. Always if empty."
+                }
+            }
         }
     }
 }
