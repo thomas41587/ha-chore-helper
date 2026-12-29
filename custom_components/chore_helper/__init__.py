@@ -20,7 +20,7 @@ from homeassistant.const import (
 from homeassistant.core import HomeAssistant, ServiceCall
 import voluptuous as vol
 
-from . import const, helpers
+from . import const, events, helpers
 from .const import LOGGER
 
 PLATFORMS: list[str] = [const.SENSOR_PLATFORM]
@@ -191,6 +191,7 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
                 entity = hass.data[const.DOMAIN][const.SENSOR_PLATFORM][entity_id]
                 entity.last_completed = dt_util.as_local(last_completed)
                 entity.update_state()
+                events.async_fire_completed(entity)
             except KeyError as err:
                 LOGGER.error(
                     "Failed setting last completed for %s - %s", entity_id, err

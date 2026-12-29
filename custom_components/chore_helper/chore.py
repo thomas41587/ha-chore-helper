@@ -13,11 +13,12 @@ from homeassistant.const import (
     ATTR_HIDDEN,
     CONF_NAME,
 )
-from homeassistant.helpers.restore_state import RestoreEntity
+from homeassistant.helpers.restore_state import RestoredExtraData, RestoreEntity
 
 from . import const, helpers
 from .const import LOGGER
 from .calendar import EntitiesCalendarData
+from .events import ChoreEvents
 
 PLATFORMS: list[str] = [const.CALENDAR_PLATFORM]
 
@@ -53,12 +54,14 @@ class Chore(RestoreEntity):
         "show_overdue_today",
         "config_entry",
         "last_completed",
+        "_events",
     )
 
     def __init__(self, config_entry: ConfigEntry) -> None:
         """Read configuration and initialise class variables."""
         config = config_entry.options
         self.config_entry = config_entry
+        self._events = ChoreEvents(self)
         self._attr_name = (
             config_entry.title
             if config_entry.title is not None
@@ -109,6 +112,7 @@ class Chore(RestoreEntity):
         """When sensor is added to HA, restore state and add it to calendar."""
         await super().async_added_to_hass()
         self.hass.data[const.DOMAIN][const.SENSOR_PLATFORM][self.entity_id] = self
+        await self._events.async_restore()
 
         # Restore stored state
         if (state := await self.async_get_last_state()) is not None:
@@ -247,6 +251,11 @@ class Chore(RestoreEntity):
             # Needed for translations to work
             ATTR_DEVICE_CLASS: self.DEVICE_CLASS,
         }
+
+    @property
+    def extra_restore_state_data(self) -> RestoredExtraData:
+        """Return the data to restore that is not in the state attributes."""
+        return self._events.extra_data
 
     @property
     def DEVICE_CLASS(self) -> str:  # pylint: disable=C0103
@@ -445,6 +454,11 @@ class Chore(RestoreEntity):
                     continue
             return d
         return None
+
+    async def async_device_update(self, warning: bool = True) -> None:
+        """Update the chore and fire its events, also if nothing had to be updated."""
+        await super().async_device_update(warning)
+        self._events.async_check()
 
     async def async_update(self) -> None:
         """Get the latest data and updates the states."""

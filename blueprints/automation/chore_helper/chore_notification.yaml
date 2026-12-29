@@ -1,0 +1,93 @@
+blueprint:
+  name: Chore notification
+  description: >-
+    Send a notification when any chore becomes due, becomes overdue or is
+    completed. New chores are included automatically.
+  domain: automation
+  source_url: https://github.com/thomas41587/ha-chore-helper/blob/main/blueprints/automation/chore_helper/chore_notification.yaml
+  homeassistant:
+    min_version: 2024.10.0
+  input:
+    events:
+      name: Events
+      description: When to send a notification.
+      default:
+        - chore_helper_due
+        - chore_helper_overdue
+      selector:
+        select:
+          multiple: true
+          options:
+            - label: Chore is due
+              value: chore_helper_due
+            - label: Chore is overdue
+              value: chore_helper_overdue
+            - label: Chore is completed
+              value: chore_helper_completed
+    chores:
+      name: Chores
+      description: Only notify for these chores. Leave empty for all chores.
+      default: []
+      selector:
+        entity:
+          multiple: true
+          filter:
+            - integration: chore_helper
+              domain: sensor
+    notification:
+      name: Notification
+      description: >-
+        The actions to run. You can use the variables title, message,
+        chore_name, chore_entity, due_date, due_time, overdue_days, notes and
+        owners in templates.
+      default:
+        - action: persistent_notification.create
+          data:
+            title: "{{ title }}"
+            message: "{{ message }}"
+      selector:
+        action:
+
+# Several chores can become due at the same moment.
+mode: queued
+max: 100
+
+triggers:
+  - trigger: event
+    event_type: !input events
+
+variables:
+  selected_chores: !input chores
+  chore_entity: "{{ trigger.event.data.entity_id }}"
+  chore_name: "{{ trigger.event.data.name }}"
+  due_date: "{{ trigger.event.data.next_due_date }}"
+  due_time: "{{ trigger.event.data.due_time }}"
+  overdue_days: "{{ trigger.event.data.overdue_days }}"
+  notes: "{{ trigger.event.data.notes | default('') }}"
+  owners: "{{ trigger.event.data.owners | default([]) }}"
+  title: >-
+    {% set titles = {
+      'chore_helper_due': 'Chore due',
+      'chore_helper_overdue': 'Chore overdue',
+      'chore_helper_completed': 'Chore completed',
+    } %}
+    {{ titles[trigger.event.event_type] }}
+  message: >-
+    {% set data = trigger.event.data %}
+    {% if trigger.event.event_type == 'chore_helper_completed' %}
+    {{ data.name }} was completed.
+    {% elif trigger.event.event_type == 'chore_helper_overdue' %}
+    {{ data.name }} is overdue since {{ data.next_due_date }}.
+    {% elif data.overdue_days > 0 %}
+    {{ data.name }} was due on {{ data.next_due_date }}.
+    {% else %}
+    {{ data.name }} is due today.
+    {% endif %}
+    {{ data.notes | default('') }}
+
+conditions:
+  - condition: template
+    value_template: >-
+      {{ selected_chores | length == 0 or chore_entity in selected_chores }}
+
+actions: !input notification
