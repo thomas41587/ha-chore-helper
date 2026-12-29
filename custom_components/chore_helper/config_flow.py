@@ -7,6 +7,7 @@ from collections.abc import Mapping
 from typing import Any, cast
 
 import voluptuous as vol
+from homeassistant.config_entries import ConfigFlowResult
 from homeassistant.const import ATTR_HIDDEN, CONF_NAME
 from homeassistant.core import callback
 from homeassistant.helpers import selector
@@ -285,6 +286,10 @@ class ChoreHelperConfigFlowHandler(SchemaConfigFlowHandler, domain=const.DOMAIN)
     config_flow = CONFIG_FLOW
     options_flow = OPTIONS_FLOW
     VERSION = const.CONFIG_VERSION
+
+    async def async_step_import(self, options: dict[str, Any]) -> ConfigFlowResult:
+        """Create a chore from options that were already validated."""
+        return self.async_create_entry(data=options)
 
     @callback
     def async_config_entry_title(self, options: Mapping[str, Any]) -> str:

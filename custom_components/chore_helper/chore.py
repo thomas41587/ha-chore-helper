@@ -153,9 +153,10 @@ class Chore(RestoreEntity):
         """When sensor is removed from HA, remove it and its calendar entity."""
         await super().async_will_remove_from_hass()
         del self.hass.data[const.DOMAIN][const.SENSOR_PLATFORM][self.entity_id]
-        self.hass.data[const.DOMAIN][const.CALENDAR_PLATFORM].remove_entity(
-            self.entity_id
-        )
+        if const.CALENDAR_PLATFORM in self.hass.data[const.DOMAIN]:
+            self.hass.data[const.DOMAIN][const.CALENDAR_PLATFORM].remove_entity(
+                self.entity_id
+            )
 
     @property
     def unique_id(self) -> str:
@@ -173,6 +174,12 @@ class Chore(RestoreEntity):
     def next_due_date(self) -> date | None:
         """Return next date attribute."""
         return self._next_due_date
+
+    @property
+    def due_time(self) -> time | None:
+        """Return the time of day the chore is due, or None for all day."""
+        value = self.config_entry.options.get(const.CONF_DUE_TIME)
+        return time.fromisoformat(value) if value else None
 
     @property
     def overdue(self) -> bool:
