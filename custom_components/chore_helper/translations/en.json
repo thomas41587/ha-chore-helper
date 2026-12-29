@@ -3,7 +3,7 @@
         "step": {
             "user": {
                 "title": "Chore (1/2)",
-                "description": "Enter the sensor name and configure sensor parameters. More info on https://github.com/thomas41587/ha-chore-helper",
+                "description": "Enter the name of the chore and choose how often it is due.",
                 "data": {
                     "name": "Friendly name",
                     "hidden": "Hide in calendar",
@@ -27,7 +27,7 @@
             },
             "detail": {
                 "title": "Chore (2/2)",
-                "description": "More details here: https://github.com/thomas41587/ha-chore-helper",
+                "description": "Choose when the chore is due. The fields depend on the frequency.",
                 "data": {
                     "date": "Due date (mm/dd)",
                     "entities": "List of entities (comma separated)",
@@ -41,7 +41,7 @@
                     "due_date_offset": "Offset each due date",
                     "weekday_order_number": "Order of the weekday in the month (e.g. first Wednesday of the month)",
                     "force_week_order_numbers": "Order of week in a month instead of order of weekday (e.g. on Wednesday of the first week)",
-                    "date_format": "Date format (see http://strftime.org/)"
+                    "date_format": "Date format (strftime)"
                 }
             }
         },
@@ -66,7 +66,7 @@
         "step": {
             "init": {
                 "title": "Chore (1/2)",
-                "description": "Change sensor parameters. More info on https://github.com/thomas41587/ha-chore-helper",
+                "description": "Change the options of the chore.",
                 "data": {
                     "hidden": "Hide in calendar",
                     "frequency": "Frequency",
@@ -89,7 +89,7 @@
             },
             "detail": {
                 "title": "Chore (2/2)",
-                "description": "More details here: https://github.com/thomas41587/ha-chore-helper",
+                "description": "Choose when the chore is due. The fields depend on the frequency.",
                 "data": {
                     "date": "Due date (mm/dd)",
                     "entities": "List of entities (comma separated)",
@@ -103,7 +103,7 @@
                     "due_date_offset": "Offset each due date",
                     "weekday_order_number": "Order of the weekday in the month (e.g. first Wednesday of the month)",
                     "force_week_order_numbers": "Order of week in a month instead of order of weekday (e.g. on Wednesday of the first week)",
-                    "date_format": "Date format (see http://strftime.org/)"
+                    "date_format": "Date format (strftime)"
                 }
             }
         },
