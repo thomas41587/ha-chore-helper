@@ -130,9 +130,16 @@ class Chore(RestoreEntity):
             )
             self._overdue = state.attributes.get(const.ATTR_OVERDUE, False)
             self._overdue_days = state.attributes.get(const.ATTR_OVERDUE_DAYS, None)
-            self._offset_dates = state.attributes.get(const.ATTR_OFFSET_DATES, None)
-            self._add_dates = state.attributes.get(const.ATTR_ADD_DATES, None)
-            self._remove_dates = state.attributes.get(const.ATTR_REMOVE_DATES, None)
+            # Older versions stored an empty string when no dates were left
+            self._offset_dates = helpers.clean_dates(
+                state.attributes.get(const.ATTR_OFFSET_DATES), offsets=True
+            )
+            self._add_dates = helpers.clean_dates(
+                state.attributes.get(const.ATTR_ADD_DATES)
+            )
+            self._remove_dates = helpers.clean_dates(
+                state.attributes.get(const.ATTR_REMOVE_DATES)
+            )
 
         # Create or add to calendar
         if not self.hidden:
@@ -504,31 +511,11 @@ class Chore(RestoreEntity):
             self._overdue_days = None
 
         start_date = self._calculate_start_date()
-        if self._add_dates is not None:
-            self._add_dates = " ".join(
-                [
-                    x
-                    for x in self._add_dates.split(" ")
-                    if datetime.strptime(x, "%Y-%m-%d").date() >= start_date
-                ]
-            )
-        if self._remove_dates is not None:
-            self._remove_dates = " ".join(
-                [
-                    x
-                    for x in self._remove_dates.split(" ")
-                    if datetime.strptime(x, "%Y-%m-%d").date() >= start_date
-                ]
-            )
-        if self._offset_dates is not None:
-            self._offset_dates = " ".join(
-                [
-                    x
-                    for x in self._offset_dates.split(" ")
-                    if datetime.strptime(x.split(":")[0], "%Y-%m-%d").date()
-                    >= start_date
-                ]
-            )
+        self._add_dates = helpers.clean_dates(self._add_dates, start_date)
+        self._remove_dates = helpers.clean_dates(self._remove_dates, start_date)
+        self._offset_dates = helpers.clean_dates(
+            self._offset_dates, start_date, offsets=True
+        )
 
     def calculate_day1(self, day1: date, schedule_start_date: date) -> date:
         """Calculate day1."""

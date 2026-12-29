@@ -232,25 +232,21 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
         config_entry.title,
         config_entry.options[const.CONF_FREQUENCY],
     )
-    config_entry.add_update_listener(update_listener)
+    config_entry.async_on_unload(config_entry.add_update_listener(update_listener))
 
     # Add sensor
     await hass.config_entries.async_forward_entry_setups(config_entry, PLATFORMS)
     return True
 
 
-async def async_remove_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> None:
-    """Handle removal of an entry."""
-    try:
-        await hass.config_entries.async_forward_entry_unload(
-            config_entry, const.SENSOR_PLATFORM
-        )
-        LOGGER.info("Successfully removed sensor from the chore_helper integration")
-    except ValueError:
-        pass
+async def async_unload_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> bool:
+    """Unload the sensor of a chore.
+
+    The calendar is shared by all chores, so it stays when one of them is unloaded.
+    """
+    return await hass.config_entries.async_unload_platforms(config_entry, PLATFORMS)
 
 
 async def update_listener(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Update listener - to re-create device after options update."""
-    await hass.config_entries.async_forward_entry_unload(entry, const.SENSOR_PLATFORM)
-    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    """Reload the chore after its options or title changed."""
+    hass.config_entries.async_schedule_reload(entry.entry_id)
