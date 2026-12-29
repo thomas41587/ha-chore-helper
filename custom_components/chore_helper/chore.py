@@ -13,13 +13,15 @@ from homeassistant.const import (
     ATTR_HIDDEN,
     CONF_NAME,
 )
-from homeassistant.core import CoreState
+from homeassistant.core import CALLBACK_TYPE, CoreState, callback
+from homeassistant.helpers.event import async_track_point_in_time
 from homeassistant.helpers.restore_state import RestoreEntity
 
 from . import const, helpers
 from .after_schedule import find_after_date
 from .const import LOGGER
 from .calendar import async_add_chore, async_remove_chore
+from .due_time import due_datetime, has_passed
 
 
 class Chore(RestoreEntity):
@@ -51,6 +53,7 @@ class Chore(RestoreEntity):
         "_offset_dates",
         "_add_dates",
         "_remove_dates",
+        "_unsub_due_time",
         "show_overdue_today",
         "config_entry",
         "last_completed",
@@ -103,6 +106,7 @@ class Chore(RestoreEntity):
         self._offset_dates: str = None
         self._add_dates: str = None
         self._remove_dates: str = None
+        self._unsub_due_time: CALLBACK_TYPE | None = None
         try:
             self._start_date = helpers.to_date(config.get(const.CONF_START_DATE))
         except ValueError:
@@ -149,6 +153,10 @@ class Chore(RestoreEntity):
         await self._async_load_due_dates()
         if not self._manual:
             self.update_state()
+        elif self.due_time is not None:
+            # The due time may have passed or changed since the state was stored
+            self._refresh_overdue()
+            self._schedule_due_time()
 
         # Create or add to calendar
         if not self.hidden:
@@ -157,6 +165,7 @@ class Chore(RestoreEntity):
     async def async_will_remove_from_hass(self) -> None:
         """When sensor is removed from HA, remove it and its calendar entity."""
         await super().async_will_remove_from_hass()
+        self._cancel_due_time()
         self.hass.data[const.DOMAIN][const.SENSOR_PLATFORM].pop(self.entity_id, None)
         await async_remove_chore(self.hass, self.entity_id)
 
@@ -182,6 +191,13 @@ class Chore(RestoreEntity):
         """Return the time of day the chore is due, or None for all day."""
         value = self.config_entry.options.get(const.CONF_DUE_TIME)
         return time.fromisoformat(value) if value else None
+
+    @property
+    def next_due(self) -> datetime | None:
+        """Return the local datetime the chore is due, or None without a due time."""
+        if self._next_due_date is None or (due_time := self.due_time) is None:
+            return None
+        return due_datetime(self._next_due_date, due_time)
 
     @property
     def overdue(self) -> bool:
@@ -242,6 +258,8 @@ class Chore(RestoreEntity):
             const.ATTR_OVERDUE: self.overdue,
             const.ATTR_OVERDUE_DAYS: self.overdue_days,
             const.ATTR_NEXT_DATE: self.next_due_date,
+            const.ATTR_DUE_TIME: self.due_time.isoformat() if self.due_time else None,
+            const.ATTR_NEXT_DUE: self.next_due,
             const.ATTR_OFFSET_DATES: self.offset_dates,
             const.ATTR_ADD_DATES: self.add_dates,
             const.ATTR_REMOVE_DATES: self.remove_dates,
@@ -537,6 +555,44 @@ class Chore(RestoreEntity):
         self.update_state()
         self.async_write_ha_state()
 
+    def _refresh_overdue(self) -> None:
+        """Update overdue for the current due date, without looking for a new date."""
+        if self._next_due_date is None:
+            return
+        next_due = self.next_due
+        self._overdue = self._next_due_date < helpers.now().date() or (
+            next_due is not None and has_passed(next_due)
+        )
+        if self._overdue:
+            self._attr_icon = self._icon_overdue
+
+    @callback
+    def _cancel_due_time(self) -> None:
+        """Cancel the timer for the due time."""
+        if self._unsub_due_time is not None:
+            self._unsub_due_time()
+            self._unsub_due_time = None
+
+    @callback
+    def _schedule_due_time(self) -> None:
+        """Set the timer that makes the chore overdue at its due time."""
+        self._cancel_due_time()
+        sensors = self.hass.data[const.DOMAIN][const.SENSOR_PLATFORM]
+        if sensors.get(self.entity_id) is not self:
+            return  # Not added yet, or already removed
+        next_due = self.next_due
+        if next_due is not None and not has_passed(next_due):
+            self._unsub_due_time = async_track_point_in_time(
+                self.hass, self._async_due_time_reached, next_due
+            )
+
+    @callback
+    def _async_due_time_reached(self, _: datetime) -> None:
+        """Make the chore overdue."""
+        self._unsub_due_time = None
+        self._refresh_overdue()
+        self.async_write_ha_state()
+
     def update_state(self) -> None:
         """Pick the first event from chore dates, update attributes."""
         LOGGER.debug("(%s) Looking for next chore date", self._attr_name)
@@ -566,14 +622,15 @@ class Chore(RestoreEntity):
                 self._attr_icon = self._icon_today
             elif self._days == 1:
                 self._attr_icon = self._icon_tomorrow
-            self._overdue = self._days < 0
             self._overdue_days = 0 if self._days > -1 else abs(self._days)
+            self._refresh_overdue()
         else:
             self._days = None
             self._attr_state = None
             self._attr_icon = self._icon_normal
             self._overdue = False
             self._overdue_days = None
+        self._schedule_due_time()
 
         start_date = self._calculate_start_date()
         self._add_dates = helpers.clean_dates(self._add_dates, start_date)

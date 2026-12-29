@@ -9,7 +9,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 
-from datetime import datetime, timedelta
+from datetime import datetime, time, timedelta
 
 from homeassistant.components.calendar import CalendarEntity, CalendarEvent
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP
@@ -18,6 +18,7 @@ from homeassistant.helpers.entity_platform import EntityPlatform
 from homeassistant.setup import async_setup_component
 
 from .const import CALENDAR_NAME, CALENDAR_PLATFORM, DOMAIN, LOGGER, SENSOR_PLATFORM
+from .due_time import event_period
 
 SCAN_INTERVAL = timedelta(minutes=1)
 
@@ -163,17 +164,18 @@ class EntitiesCalendarData:
                 if chore.show_overdue_today and (start < today):
                     start = today
 
-                try:
-                    end = start + timedelta(days=1)
-                except TypeError:
-                    end = start
+                event_start, event_end = event_period(start, chore.due_time)
                 name = chore.name if chore.name is not None else "Unknown"
                 event = CalendarEvent(
                     summary=name,
-                    start=start,
-                    end=end,
+                    start=event_start,
+                    end=event_end,
                 )
-                events.append(event)
+                # The dates match, but a timed event can be outside the time frame
+                if event.all_day or (
+                    event_start < end_datetime and event_end > start_datetime
+                ):
+                    events.append(event)
                 start = chore.get_next_due_date(start + timedelta(days=1), True)
         return events
 
@@ -188,11 +190,14 @@ class EntitiesCalendarData:
         if not next_due_dates:
             self.event = None
             return
-        entity_id = min(next_due_dates.keys(), key=lambda k: next_due_dates[k])
-        start = next_due_dates[entity_id]
-        end = start + timedelta(days=1)
+        entity_id = min(
+            next_due_dates,
+            key=lambda k: (next_due_dates[k], chores[k].due_time or time.min),
+        )
+        chore = chores[entity_id]
+        start, end = event_period(next_due_dates[entity_id], chore.due_time)
         self.event = CalendarEvent(
-            summary=chores[entity_id].name,
+            summary=chore.name,
             start=start,
             end=end,
         )
