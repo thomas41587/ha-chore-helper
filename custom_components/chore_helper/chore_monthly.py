@@ -187,6 +187,7 @@ class MonthlyChore(Chore):
     def _find_candidate_date(self, day1: date) -> date | None:
         schedule_start_date = self._calculate_schedule_start_date()
         day1 = self.calculate_day1(day1, schedule_start_date)
+        earliest_date = day1
         if self.last_completed is not None and self.last_completed.month == day1.month:
             if day1.month == 12:
                 day1 = date(day1.year + 1, 1, 1)
@@ -210,6 +211,10 @@ class MonthlyChore(Chore):
             candidate_month = result[1]
 
         if self._due_date_offset is not None:
-            candidate_date += timedelta(days=self._due_date_offset)
+            offset_date = candidate_date + timedelta(days=self._due_date_offset)
+            if offset_date < earliest_date and self._frequency.startswith("every-"):
+                # A negative offset moved it before the first date to consider
+                return self._find_candidate_date(candidate_date + timedelta(days=1))
+            candidate_date = offset_date
 
         return candidate_date
