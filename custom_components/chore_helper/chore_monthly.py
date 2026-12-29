@@ -4,13 +4,19 @@ from __future__ import annotations
 
 from calendar import monthrange
 from datetime import date, timedelta
+from math import gcd
 
 from dateutil.relativedelta import relativedelta
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import WEEKDAYS
 
-from . import const
+from . import const, helpers
 from .chore import Chore
+
+# Limit for the search, for each calendar month that can be due. A due date can lie just
+# outside its month and so be in range only in some years: weekdays repeat after 28
+# years, or 40 around a year like 2100.
+MAX_YEARS = 40
 
 
 class MonthlyChore(Chore):
@@ -38,19 +44,17 @@ class MonthlyChore(Chore):
         self._monthly_force_week_numbers = config.get(
             const.CONF_FORCE_WEEK_NUMBERS, False
         )
-        self._due_date_offset = int(config.get(const.CONF_DUE_DATE_OFFSET, 0))
+        self._due_date_offset = int(config.get(const.CONF_DUE_DATE_OFFSET) or 0)
         self._weekday_order_number: int | None
         self._week_order_number: int | None
-        order_number: int = 1
-        if const.CONF_WEEKDAY_ORDER_NUMBER in config:
-            order_number = int(config[const.CONF_WEEKDAY_ORDER_NUMBER])
+        order_number = int(config.get(const.CONF_WEEKDAY_ORDER_NUMBER) or 1)
         if self._monthly_force_week_numbers:
             self._weekday_order_number = None
             self._week_order_number = order_number
         else:
             self._weekday_order_number = order_number
             self._week_order_number = None
-        self._period = config.get(const.CONF_PERIOD, 1)
+        self._period = helpers.to_period(config.get(const.CONF_PERIOD))
 
     @staticmethod
     def viable_weeks_in_month(
@@ -61,14 +65,14 @@ class MonthlyChore(Chore):
         """Find the highest week number that contains the chore day in the month."""
         first_of_month = date(date_of_month.year, date_of_month.month, 1)
         last_of_month = first_of_month + relativedelta(day=31)
-        first_week = first_of_month.isocalendar()[1]
+        first_monday = first_of_month - timedelta(days=first_of_month.weekday())
         if last_week_must_contain_chore_day:
             last_chore_day_offset = (last_of_month.weekday() - chore_day) % 7
             last_chore_day = last_of_month - timedelta(days=last_chore_day_offset)
-            last_chore_week = last_chore_day.isocalendar()[1]
         else:
-            last_chore_week = last_of_month.isocalendar()[1]
-        return last_chore_week - first_week + 1
+            last_chore_day = last_of_month
+        # Not from week numbers, they start again in December or January
+        return (last_chore_day - first_monday).days // 7 + 1
 
     @staticmethod
     def nth_week_date(week_number: int, date_of_month: date, chore_day: int) -> date:
@@ -121,65 +125,65 @@ class MonthlyChore(Chore):
             + (actual_weekday_number - 1) * 7
         )
 
-    def _monthly_candidate(self, day1: date, start_date: date) -> tuple[date, int]:
-        """Calculate possible date, for monthly frequency.
+    def _due_date(self, month_index: int, start_date: date) -> date:
+        """Return the due date for a month, counted in months since year 0.
 
-        2nd value is the month to consider the date in, even if different.
+        The date can be just outside the month, e.g. in the 1st week of the month.
         """
+        first_of_month = date(month_index // 12, month_index % 12 + 1, 1)
         if self._chore_day is None:
-            day_of_month = self._day_of_month
-            if self._day_of_month is None:
-                month_range = monthrange(day1.year, day1.month)
-                day_of_month = (
-                    start_date.day
-                    if month_range[1] >= start_date.day
-                    else month_range[1]
-                )
-
-            if day1.day <= day_of_month:
-                return (date(day1.year, day1.month, day_of_month), day1.month)
-            if day1.month == 12:
-                return (date(day1.year + 1, 1, day_of_month), 1)
-            return (date(day1.year, day1.month + 1, day_of_month), day1.month + 1)
-        if self._monthly_force_week_numbers:
-            if self._week_order_number is not None:
-                candidate_date = MonthlyChore.nth_week_date(
-                    self._week_order_number, day1, WEEKDAYS.index(self._chore_day)
-                )
-                # date is today or in the future -> we have the date
-                if candidate_date >= day1:
-                    return (candidate_date, day1.month)
-        else:
-            if self._weekday_order_number is not None:
-                candidate_date = MonthlyChore.nth_weekday_date(
-                    self._weekday_order_number,
-                    day1,
-                    WEEKDAYS.index(self._chore_day),
-                )
-                # date is today or in the future -> we have the date
-                if candidate_date >= day1:
-                    return (candidate_date, day1.month)
-        if day1.month == 12:
-            next_chore_month = date(day1.year + 1, 1, 1)
-        else:
-            next_chore_month = date(day1.year, day1.month + 1, 1)
-        if self._monthly_force_week_numbers:
-            return (
-                MonthlyChore.nth_week_date(
-                    self._week_order_number,
-                    next_chore_month,
-                    WEEKDAYS.index(self._chore_day),
-                ),
-                next_chore_month.month,
+            last_day = monthrange(first_of_month.year, first_of_month.month)[1]
+            due_date = first_of_month.replace(
+                day=min(self._day_of_month or start_date.day, last_day)
             )
-        return (
-            MonthlyChore.nth_weekday_date(
-                self._weekday_order_number,
-                next_chore_month,
+        elif self._week_order_number is not None:
+            due_date = MonthlyChore.nth_week_date(
+                self._week_order_number,
+                first_of_month,
                 WEEKDAYS.index(self._chore_day),
-            ),
-            next_chore_month.month,
-        )
+            )
+        else:
+            due_date = MonthlyChore.nth_weekday_date(
+                self._weekday_order_number,
+                first_of_month,
+                WEEKDAYS.index(self._chore_day),
+            )
+        if self._period == 1:  # The offset is only used for longer periods
+            return due_date
+        return due_date + timedelta(days=self._due_date_offset)
+
+    def _find_due_month(
+        self, day1: date, first_month: int, period: int, start_date: date
+    ) -> int | None:
+        """Find the first month with a due date in range, starting from day1.
+
+        Only looks at every n-th month (n = period), counted from first_month.
+        """
+        month_index = _month_index(day1)
+        month_index += (first_month - month_index) % period
+        # A due date is in its month or in the one before or after it
+        possible = {
+            month
+            for month in range(12)
+            if any(
+                self.date_inside(date(2000, (month + shift) % 12 + 1, 1))
+                for shift in (-1, 0, 1)
+            )
+        }
+        repeats_after = 12 // gcd(12, period)
+        if not any(
+            (month_index + n * period) % 12 in possible for n in range(repeats_after)
+        ):
+            return None
+        for _ in range(repeats_after * MAX_YEARS):
+            if month_index // 12 >= date.max.year:
+                break
+            if month_index % 12 in possible:
+                due_date = self._due_date(month_index, start_date)
+                if due_date >= day1 and self.date_inside(due_date):
+                    return month_index
+            month_index += period
+        return None
 
     def _add_period_offset(self, start_date: date) -> date:
         return start_date + relativedelta(months=self._period)
@@ -187,29 +191,33 @@ class MonthlyChore(Chore):
     def _find_candidate_date(self, day1: date) -> date | None:
         schedule_start_date = self._calculate_schedule_start_date()
         day1 = self.calculate_day1(day1, schedule_start_date)
-        if self.last_completed is not None and self.last_completed.month == day1.month:
-            if day1.month == 12:
-                day1 = date(day1.year + 1, 1, 1)
-            else:
-                day1 = date(day1.year, day1.month + 1, 1)
-        if self._period is None or self._period == 1:
-            return self._monthly_candidate(day1, schedule_start_date)[0]
-        result = self._monthly_candidate(day1, schedule_start_date)
+        if self.last_completed is not None and _month_index(
+            self.last_completed
+        ) == _month_index(day1):
+            day1 = day1 + relativedelta(months=1, day=1)
 
-        candidate_date = result[0]
-        candidate_month = result[1]
-        while (candidate_month - schedule_start_date.month) % self._period != 0:
-            remainder = (
-                candidate_date.month - schedule_start_date.month
-            ) % self._period
-            result = self._monthly_candidate(
-                candidate_date + relativedelta(months=remainder, day=1),
-                schedule_start_date,
+        first_month = _month_index(schedule_start_date)
+        # The first due date in range, whatever the period
+        first_due_month = self._find_due_month(
+            schedule_start_date, first_month, 1, schedule_start_date
+        )
+        if first_due_month is None:
+            return None
+        if self._frequency.startswith("after-") and self.last_completed is not None:
+            first_month = first_due_month
+        month_index = self._find_due_month(
+            day1, first_month, self._period, schedule_start_date
+        )
+        if month_index is None:
+            # None of the due months is in range: count from the range instead
+            month_index = self._find_due_month(
+                day1, first_due_month, self._period, schedule_start_date
             )
-            candidate_date = result[0]
-            candidate_month = result[1]
+        if month_index is None:
+            return None
+        return self._due_date(month_index, schedule_start_date)
 
-        if self._due_date_offset is not None:
-            candidate_date += timedelta(days=self._due_date_offset)
 
-        return candidate_date
+def _month_index(day: date) -> int:
+    """Return the number of months since year 0."""
+    return day.year * 12 + day.month - 1

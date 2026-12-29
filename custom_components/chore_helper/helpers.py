@@ -30,6 +30,11 @@ def to_date(day: Any) -> date:
     return date.fromisoformat(day)
 
 
+def to_period(value: Any) -> int:
+    """Return the period as a whole number. The UI stores numbers as floats."""
+    return max(int(value or 1), 1)
+
+
 def parse_datetime(text: str) -> datetime | None:
     """Parse text to datetime object."""
     try:
@@ -86,6 +91,7 @@ def month_day_text(value: Any) -> str:
     if value is None or value == "":
         return ""
     try:
-        return datetime.strptime(value, "%m/%d").date().strftime("%m/%d")
+        # A leap year, so that 02/29 is valid
+        return datetime.strptime(f"2000/{value}", "%Y/%m/%d").strftime("%m/%d")
     except ValueError as error:
         raise vol.Invalid(f"Invalid date: {value}") from error

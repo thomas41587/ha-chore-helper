@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 
 from dateutil.relativedelta import relativedelta
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import WEEKDAYS
 
-from . import const
+from . import const, helpers
 from .chore import Chore
 
 
@@ -25,7 +25,7 @@ class WeeklyChore(Chore):
         self._period: int
         self._first_week: int
         config.get(const.CONF_FREQUENCY)
-        self._period = config.get(const.CONF_PERIOD, 1)
+        self._period = helpers.to_period(config.get(const.CONF_PERIOD))
         self._first_week = config.get(const.CONF_FIRST_WEEK, 1)
 
     def _add_period_offset(self, start_date: date) -> date:
@@ -34,25 +34,17 @@ class WeeklyChore(Chore):
     def _find_candidate_date(self, day1: date) -> date | None:
         """Calculate possible date, for weekly frequency."""
         start_date = self._calculate_schedule_start_date()
-        start_week = start_date.isocalendar()[1]
         day1 = self.calculate_day1(day1, start_date)
-        week = day1.isocalendar()[1]
-        weekday = day1.weekday()
-        offset = -1
         if self._chore_day is not None:
             day_index = WEEKDAYS.index(self._chore_day)
         else:  # if chore day is not set, just repeat the start date's day
             day_index = start_date.weekday()
 
-        if (week - start_week) % self._period == 0:  # Chore this week
-            if day_index >= weekday:  # Chore still did not happen
-                offset = day_index - weekday
-        iterate_by_week = 7 - weekday + day_index
-        while offset == -1:  # look in following weeks
-            candidate = day1 + relativedelta(days=iterate_by_week)
-            week = candidate.isocalendar()[1]
-            if (week - start_week) % self._period == 0:
-                offset = iterate_by_week
-                break
-            iterate_by_week += 7
-        return day1 + relativedelta(days=offset)
+        # Count weeks between Mondays: week numbers start again every year
+        start_monday = start_date - timedelta(days=start_date.weekday())
+        monday = day1 - timedelta(days=day1.weekday())
+        weeks = (monday - start_monday).days // 7
+        candidate = monday + timedelta(weeks=-weeks % self._period, days=day_index)
+        if candidate < day1:
+            candidate += timedelta(weeks=self._period)
+        return candidate
