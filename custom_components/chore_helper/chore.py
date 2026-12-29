@@ -543,6 +543,9 @@ class Chore(RestoreEntity):
 
             if last_completed > start_date:
                 start_date = last_completed
+                # The day of completion is done, also when looking back at it later
+                if self._frequency.startswith("every-"):
+                    start_date += timedelta(days=1)
             elif last_completed == start_date:
                 start_date += timedelta(days=1)
 
