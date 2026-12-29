@@ -126,6 +126,7 @@ class EntitiesCalendarData:
     @Throttle(MIN_TIME_BETWEEN_UPDATES)
     async def async_update(self) -> None:
         """Get the latest data."""
+        self.event = None
         next_due_dates = {}
         for entity in self.entities:
             if (

@@ -12,7 +12,7 @@ complete:
       description: Date and time of the last chore completion (optional).
       example: "2020-08-16 10:54:00"
 add_date:
-  description: Manually add chore date.
+  description: Add a due date to a chore. Chores with the frequency Manual are only due on dates added this way.
   target:
     entity:
       integration: chore_helper
@@ -54,7 +54,7 @@ remove_date:
       description: Chore date to remove.
       example: '"2020-08-16"'
 update_state:
-  description: Update the entity state and attributes. Used with the manual_update option, do defer the update after changing the automatically created schedule by automation triggered by the chore_helper_loaded event.
+  description: Recalculate the state and attributes from the loaded due dates. Only needed for chores with the option Manual update, at the end of an automation triggered by the chore_helper_loaded event.
   target:
     entity:
       integration: chore_helper
