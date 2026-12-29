@@ -11,6 +11,13 @@ complete:
     last_completed:
       description: Date and time of the last chore completion (optional).
       example: "2020-08-16 10:54:00"
+    completed_by:
+      description: The person who completed the chore (optional).
+      example: person.anna
+      selector:
+        entity:
+          filter:
+            domain: person
 add_date:
   description: Add a due date to a chore. Chores with the frequency Manual are only due on dates added this way.
   target:

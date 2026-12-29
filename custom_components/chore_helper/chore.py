@@ -60,6 +60,7 @@ class Chore(RestoreEntity):
         "show_overdue_today",
         "config_entry",
         "last_completed",
+        "last_completed_by",
     )
 
     def __init__(self, config_entry: ConfigEntry) -> None:
@@ -99,6 +100,7 @@ class Chore(RestoreEntity):
         # Day of the last chore_helper_loaded event; polling skips until it changes
         self._loaded_on: date | None = None
         self.last_completed: datetime | None = None
+        self.last_completed_by: str | None = None
         self._days: int | None = None
         self._overdue: bool = False
         self._overdue_days: int | None = None
@@ -138,6 +140,7 @@ class Chore(RestoreEntity):
                 if const.ATTR_LAST_COMPLETED in state.attributes
                 else None
             )
+            self.last_completed_by = state.attributes.get(const.ATTR_LAST_COMPLETED_BY)
             self._overdue = state.attributes.get(const.ATTR_OVERDUE, False)
             self._overdue_days = state.attributes.get(const.ATTR_OVERDUE_DAYS, None)
             # Older versions stored an empty string when no dates were left
@@ -199,6 +202,11 @@ class Chore(RestoreEntity):
     def notes(self) -> str | None:
         """Return the notes, e.g. instructions, or None if there are none."""
         return (self.config_entry.options.get(const.CONF_NOTES) or "").strip() or None
+
+    @property
+    def owners(self) -> list[str]:
+        """Return the person entity IDs of the owners."""
+        return list(self.config_entry.options.get(const.CONF_OWNERS) or [])
 
     @property
     def next_due(self) -> datetime | None:
@@ -274,6 +282,8 @@ class Chore(RestoreEntity):
         """Return the state attributes."""
         return {
             const.ATTR_LAST_COMPLETED: self.last_completed,
+            const.ATTR_LAST_COMPLETED_BY: self.last_completed_by,
+            const.ATTR_OWNERS: self.owners,
             const.ATTR_LAST_UPDATED: self.last_updated,
             const.ATTR_OVERDUE: self.overdue,
             const.ATTR_OVERDUE_DAYS: self.overdue_days,

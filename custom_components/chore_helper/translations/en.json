@@ -17,7 +17,8 @@
                     "due_time": "Due time - optional, the chore becomes overdue after this time on the due day",
                     "show_overdue_today": "Show overdue chore today on calendar",
                     "notes": "Notes, e.g. instructions - optional",
-                    "upcoming_days": "Upcoming this many days before the due date (empty: always) - optional"
+                    "upcoming_days": "Upcoming this many days before the due date (empty: always) - optional",
+                    "owners": "Owners - optional"
                 }
             },
             "detail": {
@@ -74,7 +75,8 @@
                     "due_time": "Due time - optional, the chore becomes overdue after this time on the due day",
                     "show_overdue_today": "Show overdue chore today on calendar",
                     "notes": "Notes, e.g. instructions - optional",
-                    "upcoming_days": "Upcoming this many days before the due date (empty: always) - optional"
+                    "upcoming_days": "Upcoming this many days before the due date (empty: always) - optional",
+                    "owners": "Owners - optional"
                 }
             },
             "detail": {
@@ -160,6 +162,10 @@
                 "last_completed": {
                     "name": "Last completed",
                     "description": "Date and time of the last chore completion (optional)."
+                },
+                "completed_by": {
+                    "name": "Completed by",
+                    "description": "The person who completed the chore (optional). If empty, the person linked to the user who calls the action."
                 }
             }
         },
