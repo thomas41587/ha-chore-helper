@@ -10,7 +10,7 @@ import voluptuous as vol
 from homeassistant.config_entries import ConfigFlowResult
 from homeassistant.const import ATTR_HIDDEN, CONF_NAME
 from homeassistant.core import callback
-from homeassistant.helpers import selector
+from homeassistant.helpers import config_validation as cv, selector
 from homeassistant.helpers.schema_config_entry_flow import (
     SchemaConfigFlowHandler,
     SchemaFlowError,
@@ -20,6 +20,15 @@ from homeassistant.helpers.schema_config_entry_flow import (
 )
 
 from . import const, helpers
+
+
+async def _validate_general(
+    _: SchemaConfigFlowHandler | SchemaOptionsFlowHandler, data: Any
+) -> Any:
+    """Store the due time as HH:MM:SS."""
+    if const.CONF_DUE_TIME in data:
+        data[const.CONF_DUE_TIME] = cv.time(data[const.CONF_DUE_TIME]).isoformat()
+    return data
 
 
 async def _validate_config(
@@ -111,6 +120,7 @@ def general_schema_definition(
                 step=1,
             )
         ),
+        optional(const.CONF_DUE_TIME, handler.options): selector.TimeSelector(),
         optional(ATTR_HIDDEN, handler.options, False): bool,
         optional(const.CONF_MANUAL, handler.options, False): bool,
         optional(
@@ -266,13 +276,21 @@ async def choose_details_step(_: dict[str, Any]) -> str:
 
 
 CONFIG_FLOW: dict[str, SchemaFlowFormStep | SchemaFlowMenuStep] = {
-    "user": SchemaFlowFormStep(general_config_schema, next_step=choose_details_step),
+    "user": SchemaFlowFormStep(
+        general_config_schema,
+        validate_user_input=_validate_general,
+        next_step=choose_details_step,
+    ),
     "detail": SchemaFlowFormStep(
         detail_config_schema, validate_user_input=_validate_config
     ),
 }
 OPTIONS_FLOW: dict[str, SchemaFlowFormStep | SchemaFlowMenuStep] = {
-    "init": SchemaFlowFormStep(general_options_schema, next_step=choose_details_step),
+    "init": SchemaFlowFormStep(
+        general_options_schema,
+        validate_user_input=_validate_general,
+        next_step=choose_details_step,
+    ),
     "detail": SchemaFlowFormStep(
         detail_config_schema, validate_user_input=_validate_config
     ),
