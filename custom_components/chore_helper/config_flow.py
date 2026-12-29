@@ -333,7 +333,17 @@ class ChoreHelperConfigFlowHandler(SchemaConfigFlowHandler, domain=const.DOMAIN)
 
     async def async_step_import(self, options: dict[str, Any]) -> ConfigFlowResult:
         """Create a chore from options that were already validated."""
-        return self.async_create_entry(data=options)
+        options = dict(options)
+        yaml = options.pop(const.CONF_YAML, None)
+        if yaml is None:
+            return self.async_create_entry(data=options)
+
+        await self.async_set_unique_id(yaml["unique_id"])
+        self._abort_if_unique_id_configured()
+        result = self.async_create_entry(data=options)
+        # The schema flow has no parameter for data.
+        result["data"] = {const.CONF_YAML: yaml["source"]}
+        return result
 
     @callback
     def async_config_entry_title(self, options: Mapping[str, Any]) -> str:

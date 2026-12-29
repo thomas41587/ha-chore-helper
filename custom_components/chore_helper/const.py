@@ -63,6 +63,7 @@ CONF_OWNERS = "owners"
 CONF_COMPLETED_BY = "completed_by"
 CONF_UPCOMING_DAYS = "upcoming_days"
 CONF_TARGET_CALENDAR = "target_calendar"
+CONF_YAML = "yaml"
 
 CLEAR_DATES_TYPES = ["add", "remove", "offset"]
 
