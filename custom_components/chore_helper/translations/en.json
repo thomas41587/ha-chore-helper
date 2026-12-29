@@ -18,7 +18,11 @@
                     "show_overdue_today": "Show overdue chore today on calendar",
                     "notes": "Notes, e.g. instructions - optional",
                     "upcoming_days": "Upcoming this many days before the due date (empty: always) - optional",
-                    "owners": "Owners - optional"
+                    "owners": "Owners - optional",
+                    "target_calendar": "Also add the next due date to this calendar"
+                },
+                "data_description": {
+                    "target_calendar": "Only calendars that can create events are listed. When the date changes, the old event is deleted if the calendar supports it (such as Google Calendar and Local Calendar). In other calendars it stays, and you have to delete it yourself."
                 }
             },
             "detail": {
@@ -76,7 +80,11 @@
                     "show_overdue_today": "Show overdue chore today on calendar",
                     "notes": "Notes, e.g. instructions - optional",
                     "upcoming_days": "Upcoming this many days before the due date (empty: always) - optional",
-                    "owners": "Owners - optional"
+                    "owners": "Owners - optional",
+                    "target_calendar": "Also add the next due date to this calendar"
+                },
+                "data_description": {
+                    "target_calendar": "Only calendars that can create events are listed. When the date changes, the old event is deleted if the calendar supports it (such as Google Calendar and Local Calendar). In other calendars it stays, and you have to delete it yourself."
                 }
             },
             "detail": {

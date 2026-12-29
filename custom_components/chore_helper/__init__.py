@@ -21,7 +21,7 @@ from homeassistant.const import (
 from homeassistant.core import HomeAssistant, ServiceCall
 import voluptuous as vol
 
-from . import const, helpers
+from . import calendar_sync, const, helpers
 from .const import LOGGER
 from .people import async_get_completed_by
 
@@ -223,6 +223,7 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
 
     hass.data.setdefault(const.DOMAIN, {})
     hass.data[const.DOMAIN].setdefault(const.SENSOR_PLATFORM, {})
+    await calendar_sync.async_setup(hass)
     hass.services.async_register(
         const.DOMAIN,
         "complete",
@@ -273,6 +274,11 @@ async def async_unload_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> 
     The calendar is shared by all chores, so it stays when one of them is unloaded.
     """
     return await hass.config_entries.async_unload_platforms(config_entry, PLATFORMS)
+
+
+async def async_remove_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> None:
+    """Delete what a removed chore wrote to another calendar."""
+    calendar_sync.async_remove_chore(hass, config_entry.entry_id)
 
 
 async def update_listener(hass: HomeAssistant, entry: ConfigEntry) -> None:

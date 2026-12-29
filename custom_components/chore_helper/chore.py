@@ -17,7 +17,7 @@ from homeassistant.core import CALLBACK_TYPE, CoreState, callback
 from homeassistant.helpers.event import async_track_point_in_time
 from homeassistant.helpers.restore_state import RestoreEntity
 
-from . import const, helpers
+from . import calendar_sync, const, helpers
 from .after_schedule import find_after_date
 from .const import LOGGER
 from .calendar import async_add_chore, async_remove_chore
@@ -164,6 +164,9 @@ class Chore(RestoreEntity):
             self._refresh_overdue()
             self._schedule_due_time()
 
+        if self._manual and self._next_due_date is not None:
+            calendar_sync.async_request_sync(self)
+
         # Create or add to calendar
         if not self.hidden:
             await async_add_chore(self.hass, self.entity_id)
@@ -172,6 +175,7 @@ class Chore(RestoreEntity):
         """When sensor is removed from HA, remove it and its calendar entity."""
         await super().async_will_remove_from_hass()
         self._cancel_due_time()
+        calendar_sync.async_unload_chore(self.hass, self.config_entry.entry_id)
         self.hass.data[const.DOMAIN][const.SENSOR_PLATFORM].pop(self.entity_id, None)
         await async_remove_chore(self.hass, self.entity_id)
 
@@ -670,6 +674,7 @@ class Chore(RestoreEntity):
         self._offset_dates = helpers.clean_dates(
             self._offset_dates, start_date, offsets=True
         )
+        calendar_sync.async_request_sync(self)
 
     def calculate_day1(self, day1: date, schedule_start_date: date) -> date:
         """Calculate day1."""

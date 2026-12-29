@@ -19,7 +19,7 @@ from homeassistant.helpers.schema_config_entry_flow import (
     SchemaOptionsFlowHandler,
 )
 
-from . import const, helpers
+from . import calendar_sync, const, helpers
 
 
 async def _validate_general(
@@ -137,6 +137,17 @@ def general_schema_definition(
             handler.options,
             const.DEFAULT_SHOW_OVERDUE_TODAY,
         ): bool,
+        optional(const.CONF_TARGET_CALENDAR, handler.options): selector.EntitySelector(
+            selector.EntitySelectorConfig(
+                exclude_entities=calendar_sync.async_own_calendars(
+                    handler.parent_handler.hass
+                ),
+                filter=selector.EntityFilterSelectorConfig(
+                    domain="calendar",
+                    supported_features=["calendar.CalendarEntityFeature.CREATE_EVENT"],
+                ),
+            )
+        ),
         optional(const.CONF_OWNERS, handler.options): selector.EntitySelector(
             selector.EntitySelectorConfig(domain="person", multiple=True)
         ),
