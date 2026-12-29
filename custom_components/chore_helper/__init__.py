@@ -22,6 +22,7 @@ import voluptuous as vol
 
 from . import const, helpers
 from .const import LOGGER
+from .frontend_card import async_register_card
 
 PLATFORMS: list[str] = [const.SENSOR_PLATFORM]
 
@@ -222,6 +223,7 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     hass.services.async_register(
         const.DOMAIN, "offset_date", handle_offset_date, schema=OFFSET_DATE_SCHEMA
     )
+    await async_register_card(hass)
     return True
 
 
