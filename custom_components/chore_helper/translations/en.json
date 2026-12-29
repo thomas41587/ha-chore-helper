@@ -14,7 +14,8 @@
                     "icon_today": "Icon due today (mdi:bell) - optional",
                     "icon_overdue": "Icon overdue (mdi:bell-alert) - optional",
                     "forecast_dates": "Number of future due dates to forecast",
-                    "show_overdue_today": "Show overdue chore today on calendar"
+                    "show_overdue_today": "Show overdue chore today on calendar",
+                    "owners": "Owners - optional"
                 }
             },
             "detail": {
@@ -68,7 +69,8 @@
                     "icon_today": "Icon due today (mdi:bell) - optional",
                     "icon_overdue": "Icon overdue (mdi:bell-alert) - optional",
                     "forecast_dates": "Number of future due dates to forecast",
-                    "show_overdue_today": "Show overdue chore today on calendar"
+                    "show_overdue_today": "Show overdue chore today on calendar",
+                    "owners": "Owners - optional"
                 }
             },
             "detail": {
@@ -131,6 +133,10 @@
                 "last_completed": {
                     "name": "Last completed",
                     "description": "Date and time of the last chore completion (optional)."
+                },
+                "completed_by": {
+                    "name": "Completed by",
+                    "description": "The person who completed the chore (optional). If empty, the person linked to the user who calls the action."
                 }
             }
         },

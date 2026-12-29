@@ -22,6 +22,7 @@ import voluptuous as vol
 
 from . import const, helpers
 from .const import LOGGER
+from .people import async_get_completed_by
 
 PLATFORMS: list[str] = [const.SENSOR_PLATFORM]
 
@@ -72,6 +73,7 @@ COMPLETE_NOW_SCHEMA = vol.Schema(
     {
         vol.Required(CONF_ENTITY_ID): vol.All(cv.ensure_list, [cv.string]),
         vol.Optional(const.ATTR_LAST_COMPLETED): cv.datetime,
+        vol.Optional(const.CONF_COMPLETED_BY): cv.entity_domain("person"),
     }
 )
 
@@ -185,11 +187,13 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
         """Handle the complete_chore service call."""
         entity_ids = call.data.get(CONF_ENTITY_ID, [])
         last_completed = call.data.get(const.ATTR_LAST_COMPLETED, helpers.now())
+        completed_by = async_get_completed_by(hass, call)
         for entity_id in entity_ids:
             LOGGER.debug("called complete for %s", entity_id)
             try:
                 entity = hass.data[const.DOMAIN][const.SENSOR_PLATFORM][entity_id]
                 entity.last_completed = dt_util.as_local(last_completed)
+                entity.last_completed_by = completed_by
                 entity.update_state()
             except KeyError as err:
                 LOGGER.error(

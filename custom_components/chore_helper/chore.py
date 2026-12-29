@@ -53,6 +53,7 @@ class Chore(RestoreEntity):
         "show_overdue_today",
         "config_entry",
         "last_completed",
+        "last_completed_by",
     )
 
     def __init__(self, config_entry: ConfigEntry) -> None:
@@ -90,6 +91,7 @@ class Chore(RestoreEntity):
         self._next_due_date: date | None = None
         self._last_updated: datetime | None = None
         self.last_completed: datetime | None = None
+        self.last_completed_by: str | None = None
         self._days: int | None = None
         self._overdue: bool = False
         self._overdue_days: int | None = None
@@ -128,6 +130,7 @@ class Chore(RestoreEntity):
                 if const.ATTR_LAST_COMPLETED in state.attributes
                 else None
             )
+            self.last_completed_by = state.attributes.get(const.ATTR_LAST_COMPLETED_BY)
             self._overdue = state.attributes.get(const.ATTR_OVERDUE, False)
             self._overdue_days = state.attributes.get(const.ATTR_OVERDUE_DAYS, None)
             self._offset_dates = state.attributes.get(const.ATTR_OFFSET_DATES, None)
@@ -180,6 +183,11 @@ class Chore(RestoreEntity):
         """Return the time of day the chore is due, or None for all day."""
         value = self.config_entry.options.get(const.CONF_DUE_TIME)
         return time.fromisoformat(value) if value else None
+
+    @property
+    def owners(self) -> list[str]:
+        """Return the person entity IDs of the owners."""
+        return list(self.config_entry.options.get(const.CONF_OWNERS) or [])
 
     @property
     def overdue(self) -> bool:
@@ -236,6 +244,8 @@ class Chore(RestoreEntity):
         """Return the state attributes."""
         return {
             const.ATTR_LAST_COMPLETED: self.last_completed,
+            const.ATTR_LAST_COMPLETED_BY: self.last_completed_by,
+            const.ATTR_OWNERS: self.owners,
             const.ATTR_LAST_UPDATED: self.last_updated,
             const.ATTR_OVERDUE: self.overdue,
             const.ATTR_OVERDUE_DAYS: self.overdue_days,
