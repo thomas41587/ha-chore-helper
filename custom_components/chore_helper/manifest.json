@@ -1,6 +1,7 @@
 {
   "domain": "chore_helper",
   "name": "Chore",
+  "after_dependencies": ["frontend", "http"],
   "codeowners": [
     "@bmcclure"
   ],
