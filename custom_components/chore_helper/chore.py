@@ -17,9 +17,7 @@ from homeassistant.helpers.restore_state import RestoreEntity
 
 from . import const, helpers
 from .const import LOGGER
-from .calendar import EntitiesCalendarData
-
-PLATFORMS: list[str] = [const.CALENDAR_PLATFORM]
+from .calendar import async_add_chore, async_remove_chore
 
 
 class Chore(RestoreEntity):
@@ -136,27 +134,13 @@ class Chore(RestoreEntity):
 
         # Create or add to calendar
         if not self.hidden:
-            if const.CALENDAR_PLATFORM not in self.hass.data[const.DOMAIN]:
-                self.hass.data[const.DOMAIN][const.CALENDAR_PLATFORM] = (
-                    EntitiesCalendarData(self.hass)
-                )
-                LOGGER.debug("Creating chore calendar")
-                await self.hass.config_entries.async_forward_entry_setups(
-                    self.config_entry, PLATFORMS
-                )
-
-            self.hass.data[const.DOMAIN][const.CALENDAR_PLATFORM].add_entity(
-                self.entity_id
-            )
+            await async_add_chore(self.hass, self.entity_id)
 
     async def async_will_remove_from_hass(self) -> None:
         """When sensor is removed from HA, remove it and its calendar entity."""
         await super().async_will_remove_from_hass()
-        del self.hass.data[const.DOMAIN][const.SENSOR_PLATFORM][self.entity_id]
-        if const.CALENDAR_PLATFORM in self.hass.data[const.DOMAIN]:
-            self.hass.data[const.DOMAIN][const.CALENDAR_PLATFORM].remove_entity(
-                self.entity_id
-            )
+        self.hass.data[const.DOMAIN][const.SENSOR_PLATFORM].pop(self.entity_id, None)
+        await async_remove_chore(self.hass, self.entity_id)
 
     @property
     def unique_id(self) -> str:
@@ -427,6 +411,18 @@ class Chore(RestoreEntity):
         offset_dates.sort()
         self._offset_dates = " ".join(offset_dates)
         self.update_state()
+
+    async def clear_dates(self, types: list[str]) -> None:
+        """Clear manually added, removed and/or moved dates."""
+        if "add" in types:
+            self._add_dates = None
+        if "remove" in types:
+            self._remove_dates = None
+        if "offset" in types:
+            self._offset_dates = None
+        await self._async_load_due_dates()
+        self.update_state()
+        self.async_write_ha_state()
 
     def get_next_due_date(self, start_date: date, ignore_today=False) -> date | None:
         """Get next date from self._due_dates."""

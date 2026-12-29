@@ -1,39 +1,48 @@
-"""Chore Helper calendar."""
+"""Chore Helper calendar.
+
+All visible chores share one calendar. It belongs to no config entry, because it
+has to outlive each single chore: EntitiesCalendarData adds it with the first
+visible chore and removes it with the last one.
+"""
 
 from __future__ import annotations
+import asyncio
 import contextlib
 
 from datetime import datetime, timedelta
 
 from homeassistant.components.calendar import CalendarEntity, CalendarEvent
-from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
-from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from homeassistant.util import Throttle
+from homeassistant.const import EVENT_HOMEASSISTANT_STOP
+from homeassistant.core import Event, HomeAssistant
+from homeassistant.helpers.entity_platform import EntityPlatform
+from homeassistant.setup import async_setup_component
 
-from .const import CALENDAR_NAME, CALENDAR_PLATFORM, DOMAIN, SENSOR_PLATFORM
+from .const import CALENDAR_NAME, CALENDAR_PLATFORM, DOMAIN, LOGGER, SENSOR_PLATFORM
 
-MIN_TIME_BETWEEN_UPDATES = timedelta(minutes=1)
+SCAN_INTERVAL = timedelta(minutes=1)
 
 
-# pylint: disable=unused-argument
-async def async_setup_entry(
-    _: HomeAssistant, config_entry: ConfigEntry, async_add_entities: AddEntitiesCallback
-) -> None:
-    """Add calendar entity to HA."""
-    async_add_entities([ChoreCalendar()], True)
+async def async_add_chore(hass: HomeAssistant, entity_id: str) -> None:
+    """Show a chore in the shared calendar."""
+    data = hass.data[DOMAIN].setdefault(CALENDAR_PLATFORM, EntitiesCalendarData(hass))
+    data.add_entity(entity_id)
+    await data.async_sync_calendar()
+
+
+async def async_remove_chore(hass: HomeAssistant, entity_id: str) -> None:
+    """Take a chore out of the shared calendar."""
+    if (data := hass.data[DOMAIN].get(CALENDAR_PLATFORM)) is not None:
+        data.remove_entity(entity_id)
+        await data.async_sync_calendar()
 
 
 class ChoreCalendar(CalendarEntity):
     """The chore helper calendar class."""
 
-    instances = False
-
     def __init__(self) -> None:
         """Create empty calendar."""
         self._cal_data: dict = {}
         self._attr_name = CALENDAR_NAME
-        ChoreCalendar.instances = True
 
     @property
     def event(self) -> CalendarEvent | None:
@@ -69,13 +78,58 @@ class ChoreCalendar(CalendarEntity):
 class EntitiesCalendarData:
     """Class used by the Entities Calendar class to hold all entity events."""
 
-    __slots__ = "_hass", "event", "entities", "_throttle"
+    __slots__ = "_hass", "event", "entities", "_lock", "_platform"
 
     def __init__(self, hass: HomeAssistant) -> None:
         """Initialize an Entities Calendar Data."""
         self._hass = hass
         self.event: CalendarEvent | None = None
         self.entities: list[str] = []
+        self._lock = asyncio.Lock()
+        self._platform: EntityPlatform | None = None
+
+    async def async_sync_calendar(self) -> None:
+        """Add, refresh or remove the calendar to match the listed chores."""
+        async with self._lock:  # Chores load and unload concurrently
+            if not self.entities:
+                if self._platform is not None:
+                    await self._platform.async_reset()
+                self.event = None
+                return
+            if self._platform is None:
+                if not await async_setup_component(self._hass, CALENDAR_PLATFORM, {}):
+                    LOGGER.error("Cannot create the chore calendar")
+                    return
+                self._platform = self._create_platform()
+            if self._platform.entities:
+                for calendar in list(self._platform.entities.values()):
+                    await calendar.async_update_ha_state(True)
+            else:
+                LOGGER.debug("Creating chore calendar")
+                await self._platform.async_add_entities([ChoreCalendar()], True)
+
+    def _create_platform(self) -> EntityPlatform:
+        """Create an entity platform without a config entry."""
+        platform = EntityPlatform(
+            hass=self._hass,
+            logger=LOGGER,
+            domain=CALENDAR_PLATFORM,
+            platform_name=DOMAIN,
+            platform=None,
+            scan_interval=SCAN_INTERVAL,
+            entity_namespace=None,
+        )
+        platform.async_prepare()
+
+        async def shutdown(_: Event) -> None:
+            """Stop the timers, but keep the last state."""
+            platform.async_shutdown()
+            for calendar in list(platform.entities.values()):
+                # Cancels the timers for the start and end of the next event
+                await calendar.async_will_remove_from_hass()
+
+        self._hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, shutdown)
+        return platform
 
     def add_entity(self, entity_id: str) -> None:
         """Append entity ID to the calendar."""
@@ -123,25 +177,22 @@ class EntitiesCalendarData:
                 start = chore.get_next_due_date(start + timedelta(days=1), True)
         return events
 
-    @Throttle(MIN_TIME_BETWEEN_UPDATES)
     async def async_update(self) -> None:
         """Get the latest data."""
+        chores = self._hass.data[DOMAIN][SENSOR_PLATFORM]
         next_due_dates = {}
         for entity in self.entities:
-            if (
-                self._hass.data[DOMAIN][SENSOR_PLATFORM][entity].next_due_date
-                is not None
-            ):
-                next_due_dates[entity] = self._hass.data[DOMAIN][SENSOR_PLATFORM][
-                    entity
-                ].next_due_date
-        if len(next_due_dates) > 0:
-            entity_id = min(next_due_dates.keys(), key=lambda k: next_due_dates[k])
-            start = next_due_dates[entity_id]
-            end = start + timedelta(days=1)
-            name = self._hass.data[DOMAIN][SENSOR_PLATFORM][entity_id].name
-            self.event = CalendarEvent(
-                summary=name,
-                start=start,
-                end=end,
-            )
+            chore = chores.get(entity)
+            if chore is not None and chore.next_due_date is not None:
+                next_due_dates[entity] = chore.next_due_date
+        if not next_due_dates:
+            self.event = None
+            return
+        entity_id = min(next_due_dates.keys(), key=lambda k: next_due_dates[k])
+        start = next_due_dates[entity_id]
+        end = start + timedelta(days=1)
+        self.event = CalendarEvent(
+            summary=chores[entity_id].name,
+            start=start,
+            end=end,
+        )

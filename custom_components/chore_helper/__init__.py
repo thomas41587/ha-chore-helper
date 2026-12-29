@@ -15,6 +15,7 @@ from homeassistant.const import (
     ATTR_HIDDEN,
     CONF_ENTITIES,
     CONF_ENTITY_ID,
+    CONF_TYPE,
     WEEKDAYS,
 )
 from homeassistant.core import HomeAssistant, ServiceCall
@@ -112,6 +113,15 @@ OFFSET_DATE_SCHEMA = vol.Schema(
     }
 )
 
+CLEAR_DATES_SCHEMA = vol.Schema(
+    {
+        vol.Required(CONF_ENTITY_ID): vol.All(cv.ensure_list, [cv.string]),
+        vol.Optional(CONF_TYPE, default=const.CLEAR_DATES_TYPES): vol.All(
+            cv.ensure_list, [vol.In(const.CLEAR_DATES_TYPES)]
+        ),
+    }
+)
+
 
 # pylint: disable=unused-argument
 async def async_setup(hass: HomeAssistant, config: dict) -> bool:
@@ -170,6 +180,17 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
                 LOGGER.error("Failed offsetting date for %s - %s", entity_id, err)
                 break
 
+    async def handle_clear_dates(call: ServiceCall) -> None:
+        """Handle the clear_dates service call."""
+        for entity_id in call.data[CONF_ENTITY_ID]:
+            LOGGER.debug("called clear_dates for %s", entity_id)
+            try:
+                entity = hass.data[const.DOMAIN][const.SENSOR_PLATFORM][entity_id]
+            except KeyError as err:
+                LOGGER.error("Failed clearing dates for %s - %s", entity_id, err)
+                continue
+            await entity.clear_dates(call.data[CONF_TYPE])
+
     async def handle_update_state(call: ServiceCall) -> None:
         """Handle the update_state service call."""
         entity_ids = call.data.get(CONF_ENTITY_ID, [])
@@ -221,6 +242,9 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     )
     hass.services.async_register(
         const.DOMAIN, "offset_date", handle_offset_date, schema=OFFSET_DATE_SCHEMA
+    )
+    hass.services.async_register(
+        const.DOMAIN, "clear_dates", handle_clear_dates, schema=CLEAR_DATES_SCHEMA
     )
     return True
 

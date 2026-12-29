@@ -63,6 +63,8 @@ CONF_COMPLETED_BY = "completed_by"
 CONF_UPCOMING_DAYS = "upcoming_days"
 CONF_TARGET_CALENDAR = "target_calendar"
 
+CLEAR_DATES_TYPES = ["add", "remove", "offset"]
+
 DEFAULT_NAME = DOMAIN
 DEFAULT_FIRST_MONTH = "jan"
 DEFAULT_LAST_MONTH = "dec"
