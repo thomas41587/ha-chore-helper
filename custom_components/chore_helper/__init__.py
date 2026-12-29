@@ -21,7 +21,7 @@ from homeassistant.const import (
 from homeassistant.core import HomeAssistant, ServiceCall
 import voluptuous as vol
 
-from . import calendar_sync, const, helpers
+from . import calendar_sync, const, events, helpers
 from .const import LOGGER
 from .people import async_get_completed_by
 
@@ -216,6 +216,7 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
                 entity.last_completed = dt_util.as_local(last_completed)
                 entity.last_completed_by = completed_by
                 await entity.async_update_after_completion()
+                events.async_fire_completed(entity)
             except KeyError as err:
                 LOGGER.error(
                     "Failed setting last completed for %s - %s", entity_id, err

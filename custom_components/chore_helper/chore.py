@@ -15,13 +15,14 @@ from homeassistant.const import (
 )
 from homeassistant.core import CALLBACK_TYPE, CoreState, callback
 from homeassistant.helpers.event import async_track_point_in_time
-from homeassistant.helpers.restore_state import RestoreEntity
+from homeassistant.helpers.restore_state import RestoredExtraData, RestoreEntity
 
 from . import calendar_sync, const, helpers
 from .after_schedule import find_after_date
 from .const import LOGGER
 from .calendar import async_add_chore, async_remove_chore
 from .due_time import due_datetime, has_passed
+from .events import ChoreEvents
 
 
 class Chore(RestoreEntity):
@@ -61,12 +62,14 @@ class Chore(RestoreEntity):
         "config_entry",
         "last_completed",
         "last_completed_by",
+        "_events",
     )
 
     def __init__(self, config_entry: ConfigEntry) -> None:
         """Read configuration and initialise class variables."""
         config = config_entry.options
         self.config_entry = config_entry
+        self._events = ChoreEvents(self)
         self._attr_name = (
             config_entry.title
             if config_entry.title is not None
@@ -121,6 +124,7 @@ class Chore(RestoreEntity):
         """When sensor is added to HA, restore state and add it to calendar."""
         await super().async_added_to_hass()
         self.hass.data[const.DOMAIN][const.SENSOR_PLATFORM][self.entity_id] = self
+        await self._events.async_restore()
 
         # Restore stored state
         if (state := await self.async_get_last_state()) is not None:
@@ -303,6 +307,11 @@ class Chore(RestoreEntity):
             # Needed for translations to work
             ATTR_DEVICE_CLASS: self.DEVICE_CLASS,
         }
+
+    @property
+    def extra_restore_state_data(self) -> RestoredExtraData:
+        """Return the data to restore that is not in the state attributes."""
+        return self._events.extra_data
 
     @property
     def DEVICE_CLASS(self) -> str:  # pylint: disable=C0103
@@ -554,6 +563,11 @@ class Chore(RestoreEntity):
         await self._async_load_due_dates()
         self.update_state()
         self.async_write_ha_state()
+
+    async def async_device_update(self, warning: bool = True) -> None:
+        """Update the chore and fire its events, also if nothing had to be updated."""
+        await super().async_device_update(warning)
+        self._events.async_check()
 
     async def async_update(self) -> None:
         """Load the schedule once a day, after Home Assistant has started."""

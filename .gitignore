@@ -17,6 +17,7 @@ coverage.xml
 .storage
 automations.yaml
 blueprints
+!/blueprints
 configuration.yaml
 !/configuration.yaml
 deps
