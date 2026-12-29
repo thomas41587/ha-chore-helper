@@ -177,7 +177,7 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
             LOGGER.debug("called update_state for %s", entity_id)
             try:
                 entity = hass.data[const.DOMAIN][const.SENSOR_PLATFORM][entity_id]
-                entity.update_state()
+                await entity.async_refresh_schedule()
             except KeyError as err:
                 LOGGER.error("Failed updating state for %s - %s", entity_id, err)
 
