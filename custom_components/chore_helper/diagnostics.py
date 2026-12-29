@@ -16,15 +16,18 @@ async def async_get_config_entry_diagnostics(
 ) -> dict[str, Any]:
     """Return diagnostics for a config entry."""
     entities = hass.data[const.DOMAIN][const.SENSOR_PLATFORM]
-    entity_data = [
-        entities[entity]
-        for entity in entities
-        if entities[entity].unique_id == entry.data["unique_id"]
-    ][0]
-    data = {
-        "entity_id": entity_data.entity_id,
-        "state": entity_data.state,
-        "attributes": entity_data.extra_state_attributes,
+    # There is no entity when the chore or its entity is disabled
+    chore = next(
+        (
+            entity
+            for entity in entities.values()
+            if entity.config_entry.entry_id == entry.entry_id
+        ),
+        None,
+    )
+    return {
+        "entity_id": chore.entity_id if chore else None,
+        "state": chore.state if chore else None,
+        "attributes": chore.extra_state_attributes if chore else None,
         "config_entry": entry.as_dict(),
     }
-    return data

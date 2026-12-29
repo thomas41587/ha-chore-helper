@@ -49,6 +49,28 @@ def dates_to_texts(dates: list[date]) -> list[str]:
     return converted
 
 
+def clean_dates(
+    value: str | None, start_date: date = date.min, *, offsets: bool = False
+) -> str | None:
+    """Keep the valid dates from start_date on, or return None if none are left.
+
+    The value is a space separated list of `YYYY-MM-DD`, or of `YYYY-MM-DD:offset`
+    when offsets is set.
+    """
+    kept: list[str] = []
+    for part in (value or "").split():
+        day = part
+        try:
+            if offsets:
+                day, _, offset = part.partition(":")
+                int(offset)
+            if datetime.strptime(day, "%Y-%m-%d").date() >= start_date:
+                kept.append(part)
+        except ValueError:
+            continue
+    return " ".join(kept) or None
+
+
 def time_text(value: Any) -> str:
     """Have to store time as text - datetime is not JSON serializable."""
     if value is None or value == "":
