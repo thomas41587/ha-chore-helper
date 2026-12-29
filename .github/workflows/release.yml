@@ -5,36 +5,21 @@ on:
     types:
       - "published"
 
-env:
-  RELEASE_VERSION: ""
+permissions:
+  contents: write
 
 jobs:
-  release:
-    name: "Release"
+  zip:
+    name: "Attach the ZIP file"
     runs-on: "ubuntu-latest"
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.event.release.tag_name }}
     steps:
-      - name: "Checkout the repository"
-        uses: "actions/checkout@v3.5.3"
-
-      - name: "Get version number from release tag"
-        shell: "bash"
-        run: |
-          echo "RELEASE_VERSION=$(echo '${{ github.event.release.tag_name }}' | sed s/v//)" >> $GITHUB_ENV
-
-      - name: "Adjust version number"
-        if: env.release_version != ''
-        shell: "bash"
-        run: |
-          yq -i -o json '.version="${{ env.RELEASE_VERSION }}"' \
-            "${{ github.workspace }}/custom_components/chore_helper/manifest.json"
-
-      - name: "ZIP the integration directory"
-        shell: "bash"
-        run: |
-          cd "${{ github.workspace }}/custom_components/chore_helper"
-          zip chore-helper.zip -r ./
-
-      - name: "Upload the ZIP file to the release"
-        uses: softprops/action-gh-release@v0.1.15
-        with:
-          files: ${{ github.workspace }}/custom_components/chore_helper/chore-helper.zip
+      - uses: "actions/checkout@v7"
+      - name: "Check that the tag matches the manifest"
+        run: test "$(jq -r .version custom_components/chore_helper/manifest.json)" = "${TAG#v}"
+      - name: "Create the ZIP file"
+        run: cd custom_components/chore_helper && zip -r "$RUNNER_TEMP/chore-helper.zip" .
+      - name: "Upload it to the release"
+        run: gh release upload "$TAG" "$RUNNER_TEMP/chore-helper.zip" --clobber

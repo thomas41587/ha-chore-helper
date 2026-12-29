@@ -1,0 +1,35 @@
+name: "Test"
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "main"
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  pytest:
+    name: "Integration"
+    runs-on: "ubuntu-latest"
+    steps:
+      - uses: "actions/checkout@v7"
+      - uses: "actions/setup-python@v7"
+        with:
+          python-version: "3.14"
+          cache: "pip"
+          cache-dependency-path: "requirements_*.txt"
+      - run: python -m pip install -r requirements_test.txt
+      - run: python -m pytest
+
+  card:
+    name: "Dashboard card"
+    runs-on: "ubuntu-latest"
+    steps:
+      - uses: "actions/checkout@v7"
+      - uses: "actions/setup-node@v7"
+        with:
+          node-version: "24"
+      - run: node --test tests/chore_helper_card.test.mjs

@@ -8,29 +8,22 @@ on:
     branches:
       - "main"
   pull_request:
-    branches:
-      - "main"
+
+permissions:
+  contents: read
 
 jobs:
-  hassfest: # https://developers.home-assistant.io/blog/2020/04/16/hassfest
-    name: "Hassfest Validation"
+  hassfest:
+    name: "Hassfest"
     runs-on: "ubuntu-latest"
     steps:
-      - name: "Checkout the repository"
-        uses: "actions/checkout@v3.5.3"
+      - uses: "actions/checkout@v7"
+      - uses: "home-assistant/actions/hassfest@master"
 
-      - name: "Run hassfest validation"
-        uses: "home-assistant/actions/hassfest@master"
-
-  hacs: # https://github.com/hacs/action
-    name: "HACS Validation"
+  marketplace:
+    name: "Marketplace"
     runs-on: "ubuntu-latest"
     steps:
-      - name: "Checkout the repository"
-        uses: "actions/checkout@v3.5.3"
-
-      - name: "Run HACS validation"
-        uses: "hacs/action@main"
+      - uses: "hacs/action@main"
         with:
           category: "integration"
-          ignore: "brands" # @todo remove this line when added to HA brands
