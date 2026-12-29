@@ -118,6 +118,7 @@ class EntitiesCalendarData:
                     summary=name,
                     start=start,
                     end=end,
+                    description=chore.notes,
                 )
                 events.append(event)
                 start = chore.get_next_due_date(start + timedelta(days=1), True)
@@ -144,4 +145,5 @@ class EntitiesCalendarData:
                 summary=name,
                 start=start,
                 end=end,
+                description=self._hass.data[DOMAIN][SENSOR_PLATFORM][entity_id].notes,
             )

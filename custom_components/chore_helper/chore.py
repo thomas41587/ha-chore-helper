@@ -25,6 +25,9 @@ PLATFORMS: list[str] = [const.CALENDAR_PLATFORM]
 class Chore(RestoreEntity):
     """Chore Sensor class."""
 
+    # Notes can be long and rarely change: keep them out of the recorder database.
+    _unrecorded_attributes = frozenset({const.ATTR_NOTES})
+
     __slots__ = (
         "_attr_icon",
         "_attr_name",
@@ -182,6 +185,11 @@ class Chore(RestoreEntity):
         return time.fromisoformat(value) if value else None
 
     @property
+    def notes(self) -> str | None:
+        """Return the notes, e.g. instructions, or None if there are none."""
+        return (self.config_entry.options.get(const.CONF_NOTES) or "").strip() or None
+
+    @property
     def overdue(self) -> bool:
         """Return overdue attribute."""
         return self._overdue
@@ -243,6 +251,7 @@ class Chore(RestoreEntity):
             const.ATTR_OFFSET_DATES: self.offset_dates,
             const.ATTR_ADD_DATES: self.add_dates,
             const.ATTR_REMOVE_DATES: self.remove_dates,
+            const.ATTR_NOTES: self.notes,
             ATTR_UNIT_OF_MEASUREMENT: self.native_unit_of_measurement,
             # Needed for translations to work
             ATTR_DEVICE_CLASS: self.DEVICE_CLASS,
