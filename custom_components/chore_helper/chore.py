@@ -27,6 +27,9 @@ from .due_time import due_datetime, has_passed
 class Chore(RestoreEntity):
     """Chore Sensor class."""
 
+    # Notes can be long and rarely change: keep them out of the recorder database.
+    _unrecorded_attributes = frozenset({const.ATTR_NOTES})
+
     __slots__ = (
         "_attr_icon",
         "_attr_name",
@@ -193,6 +196,11 @@ class Chore(RestoreEntity):
         return time.fromisoformat(value) if value else None
 
     @property
+    def notes(self) -> str | None:
+        """Return the notes, e.g. instructions, or None if there are none."""
+        return (self.config_entry.options.get(const.CONF_NOTES) or "").strip() or None
+
+    @property
     def next_due(self) -> datetime | None:
         """Return the local datetime the chore is due, or None without a due time."""
         if self._next_due_date is None or (due_time := self.due_time) is None:
@@ -263,6 +271,7 @@ class Chore(RestoreEntity):
             const.ATTR_OFFSET_DATES: self.offset_dates,
             const.ATTR_ADD_DATES: self.add_dates,
             const.ATTR_REMOVE_DATES: self.remove_dates,
+            const.ATTR_NOTES: self.notes,
             ATTR_UNIT_OF_MEASUREMENT: self.native_unit_of_measurement,
             # Needed for translations to work
             ATTR_DEVICE_CLASS: self.DEVICE_CLASS,

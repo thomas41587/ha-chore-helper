@@ -170,6 +170,7 @@ class EntitiesCalendarData:
                     summary=name,
                     start=event_start,
                     end=event_end,
+                    description=chore.notes,
                 )
                 # The dates match, but a timed event can be outside the time frame
                 if event.all_day or (
@@ -200,4 +201,5 @@ class EntitiesCalendarData:
             summary=chore.name,
             start=start,
             end=end,
+            description=chore.notes,
         )
