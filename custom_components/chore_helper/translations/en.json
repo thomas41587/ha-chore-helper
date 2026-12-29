@@ -134,6 +134,10 @@
                 }
             }
         },
+        "export": {
+            "name": "Export",
+            "description": "Return all chores as YAML for configuration.yaml, to copy them or move them to another system."
+        },
         "offset_date": {
             "name": "Offset date",
             "description": "Move the chore date by a number of days.",

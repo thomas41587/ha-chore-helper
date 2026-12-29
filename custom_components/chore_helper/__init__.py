@@ -11,62 +11,22 @@ from datetime import timedelta
 import homeassistant.helpers.config_validation as cv
 import homeassistant.util.dt as dt_util
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import (
-    ATTR_HIDDEN,
-    CONF_ENTITIES,
-    CONF_ENTITY_ID,
-    WEEKDAYS,
-)
+from homeassistant.const import CONF_ENTITY_ID
 from homeassistant.core import HomeAssistant, ServiceCall
 import voluptuous as vol
 
 from . import const, helpers
 from .const import LOGGER
+from .yaml_config import (
+    CONF_CHORES,
+    CONFIG_SCHEMA,  # noqa: F401
+    async_import_chores,
+    async_register_export,
+)
 
 PLATFORMS: list[str] = [const.SENSOR_PLATFORM]
 
 MIN_TIME_BETWEEN_UPDATES = timedelta(seconds=30)
-
-months = [m["value"] for m in const.MONTH_OPTIONS]
-frequencies = [f["value"] for f in const.FREQUENCY_OPTIONS]
-
-SENSOR_SCHEMA = vol.Schema(
-    {
-        vol.Required(const.CONF_FREQUENCY): vol.In(frequencies),
-        vol.Required(const.CONF_ICON_NORMAL): cv.icon,
-        vol.Optional(const.CONF_ICON_TODAY): cv.icon,
-        vol.Optional(const.CONF_ICON_TOMORROW): cv.icon,
-        vol.Optional(ATTR_HIDDEN): cv.boolean,
-        vol.Optional(const.CONF_MANUAL): cv.boolean,
-        vol.Optional(const.CONF_DATE): helpers.month_day_text,
-        vol.Optional(const.CONF_TIME): cv.time,
-        vol.Optional(CONF_ENTITIES): cv.entity_ids,
-        vol.Optional(const.CONF_CHORE_DAY): vol.In(WEEKDAYS),
-        vol.Optional(const.CONF_FIRST_MONTH): vol.In(months),
-        vol.Optional(const.CONF_LAST_MONTH): vol.In(months),
-        vol.Optional(const.CONF_WEEKDAY_ORDER_NUMBER): vol.All(
-            vol.Coerce(int), vol.Range(min=1, max=5)
-        ),
-        vol.Optional(const.CONF_PERIOD): vol.All(
-            vol.Coerce(int), vol.Range(min=1, max=1000)
-        ),
-        vol.Optional(const.CONF_FIRST_WEEK): vol.All(
-            vol.Coerce(int), vol.Range(min=1, max=52)
-        ),
-        vol.Optional(const.CONF_START_DATE): cv.date,
-        vol.Optional(const.CONF_DATE_FORMAT): cv.string,
-    },
-    extra=vol.ALLOW_EXTRA,
-)
-
-CONFIG_SCHEMA = vol.Schema(
-    {
-        const.DOMAIN: vol.Schema(
-            {vol.Optional(const.CONF_SENSORS): vol.All(cv.ensure_list, [SENSOR_SCHEMA])}
-        )
-    },
-    extra=vol.ALLOW_EXTRA,
-)
 
 COMPLETE_NOW_SCHEMA = vol.Schema(
     {
@@ -222,6 +182,8 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     hass.services.async_register(
         const.DOMAIN, "offset_date", handle_offset_date, schema=OFFSET_DATE_SCHEMA
     )
+    async_register_export(hass)
+    async_import_chores(hass, config.get(const.DOMAIN, {}).get(CONF_CHORES, []))
     return True
 
 
