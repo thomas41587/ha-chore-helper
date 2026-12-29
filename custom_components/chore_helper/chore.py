@@ -13,6 +13,7 @@ from homeassistant.const import (
     ATTR_HIDDEN,
     CONF_NAME,
 )
+from homeassistant.core import CoreState
 from homeassistant.helpers.restore_state import RestoreEntity
 
 from . import const, helpers
@@ -39,6 +40,7 @@ class Chore(RestoreEntity):
         "_icon_overdue",
         "_last_month",
         "_last_updated",
+        "_loaded_on",
         "_manual",
         "_next_due_date",
         "_forecast_dates",
@@ -88,6 +90,8 @@ class Chore(RestoreEntity):
         self._due_dates: list[date] = []
         self._next_due_date: date | None = None
         self._last_updated: datetime | None = None
+        # Day of the last chore_helper_loaded event; polling skips until it changes
+        self._loaded_on: date | None = None
         self.last_completed: datetime | None = None
         self._days: int | None = None
         self._overdue: bool = False
@@ -111,7 +115,7 @@ class Chore(RestoreEntity):
 
         # Restore stored state
         if (state := await self.async_get_last_state()) is not None:
-            self._last_updated = None  # Unblock update - after options change
+            self._last_updated = None
             self._attr_state = state.state
             self._days = state.attributes.get(const.ATTR_DAYS, None)
             next_due_date = (
@@ -139,6 +143,12 @@ class Chore(RestoreEntity):
             self._remove_dates = helpers.clean_dates(
                 state.attributes.get(const.ATTR_REMOVE_DATES)
             )
+
+        # Show current dates at once, also while Home Assistant is starting. The
+        # first poll after the start fires the chore_helper_loaded event.
+        await self._async_load_due_dates()
+        if not self._manual:
+            self.update_state()
 
         # Create or add to calendar
         if not self.hidden:
@@ -282,26 +292,21 @@ class Chore(RestoreEntity):
         )
 
     async def _async_ready_for_update(self) -> bool:
-        """Check if the entity is ready for the update.
+        """Check if the schedule must be loaded by polling.
 
-        Skip the update if the sensor was updated today
-        Except for the sensors with with next date today and after the expiration time
+        That is once a day, and when a completion time set for later today has
+        passed. Everything else refreshes the schedule itself.
         """
-        current_date_time = helpers.now()
-        today = current_date_time.date()
-        try:
-            ready_for_update = bool(self._last_updated.date() != today)  # type: ignore
-        except AttributeError:
+        now = helpers.now()
+        if self._loaded_on != now.date():
             return True
-        try:
-            if self._next_due_date == today and (
-                isinstance(self.last_completed, datetime)
-                and self.last_completed.date() == today
-            ):
-                return True
-        except (AttributeError, TypeError):
-            pass
-        return ready_for_update
+        return (
+            not self._manual
+            and self._next_due_date == now.date()
+            and self.last_completed is not None
+            and self.last_completed.date() == now.date()
+            and now.time() >= self.last_completed.time()
+        )
 
     def date_inside(self, dat: date) -> bool:
         """Check if the date is inside first and last date."""
@@ -368,7 +373,7 @@ class Chore(RestoreEntity):
                 start_date = next_due_date + relativedelta(
                     days=1
                 )  # look from the next day
-        if self._add_dates is not None:
+        if self._add_dates:
             for add_date_str in self._add_dates.split(" "):
                 yield datetime.strptime(add_date_str, "%Y-%m-%d").date()
         return
@@ -394,7 +399,18 @@ class Chore(RestoreEntity):
                 chore_date,
                 self.name,
             )
-        self.update_state()
+        await self.async_refresh_schedule()
+
+    def _replace_added_date(self, old: date, new: date | None) -> bool:
+        """Remove or move a date that was added by hand, if it is one."""
+        dates = set((self._add_dates or "").split())
+        if old.isoformat() not in dates:
+            return False
+        dates.remove(old.isoformat())
+        if new is not None:
+            dates.add(new.isoformat())
+        self._add_dates = " ".join(sorted(dates)) or None
+        return True
 
     async def remove_date(self, chore_date: date | None = None) -> None:
         """Remove date from chore dates."""
@@ -403,6 +419,11 @@ class Chore(RestoreEntity):
         if chore_date is None:
             LOGGER.warning("No date to remove from %s", self.name)
             return
+        if self._replace_added_date(chore_date, None):
+            await self._async_load_due_dates()
+            if chore_date not in self._due_dates:
+                await self.async_refresh_schedule()
+                return
         remove_dates = self._remove_dates.split(" ") if self._remove_dates else []
         date_str = chore_date.strftime("%Y-%m-%d")
         if date_str not in remove_dates:
@@ -415,7 +436,7 @@ class Chore(RestoreEntity):
                 chore_date,
                 self.name,
             )
-        self.update_state()
+        await self.async_refresh_schedule()
 
     async def offset_date(self, offset: int, chore_date: date | None = None) -> None:
         """Offset date in chore dates."""
@@ -424,20 +445,23 @@ class Chore(RestoreEntity):
         if chore_date is None:
             LOGGER.warning("No date to offset from %s", self.name)
             return
+        if self._replace_added_date(chore_date, chore_date + timedelta(days=offset)):
+            await self.async_refresh_schedule()
+            return
         offset_dates = (
             [
                 x
                 for x in self._offset_dates.split(" ")
                 if not x.startswith(chore_date.strftime("%Y-%m-%d"))
             ]
-            if self._offset_dates is not None
+            if self._offset_dates
             else []
         )
         date_str = chore_date.strftime("%Y-%m-%d")
         offset_dates.append(f"{date_str}:{offset}")
         offset_dates.sort()
         self._offset_dates = " ".join(offset_dates)
-        self.update_state()
+        await self.async_refresh_schedule()
 
     async def clear_dates(self, types: list[str]) -> None:
         """Clear manually added, removed and/or moved dates."""
@@ -447,9 +471,7 @@ class Chore(RestoreEntity):
             self._remove_dates = None
         if "offset" in types:
             self._offset_dates = None
-        await self._async_load_due_dates()
-        self.update_state()
-        self.async_write_ha_state()
+        await self.async_refresh_schedule()
 
     def get_next_due_date(self, start_date: date, ignore_today=False) -> date | None:
         """Get next date from self._due_dates."""
@@ -469,10 +491,24 @@ class Chore(RestoreEntity):
             return d
         return None
 
+    async def async_refresh_schedule(self) -> None:
+        """Recompute the due dates and write the state at once.
+
+        For actions, so this also updates chores with the manual_update option. It
+        does not fire chore_helper_loaded: automations call actions on that event.
+        """
+        await self._async_load_due_dates()
+        self.update_state()
+        self.async_write_ha_state()
+
     async def async_update(self) -> None:
-        """Get the latest data and updates the states."""
-        if not await self._async_ready_for_update() or not self.hass.is_running:
+        """Load the schedule once a day, after Home Assistant has started."""
+        if (
+            self.hass.state is not CoreState.running
+            or not await self._async_ready_for_update()
+        ):
             return
+        self._loaded_on = helpers.now().date()
 
         LOGGER.debug("(%s) Calling update", self._attr_name)
         await self._async_load_due_dates()
