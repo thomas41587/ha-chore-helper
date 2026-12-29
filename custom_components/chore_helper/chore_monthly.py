@@ -10,6 +10,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import WEEKDAYS
 
 from . import const
+from .after_schedule import date_in_month, last_week_date, last_weekday_date
 from .chore import Chore
 
 
@@ -182,7 +183,50 @@ class MonthlyChore(Chore):
         )
 
     def _add_period_offset(self, start_date: date) -> date:
-        return start_date + relativedelta(months=self._period)
+        """Add the period, used for "after" chores.
+
+        The same weekday of the month (e.g. the 1st Saturday) moves by up to 6 days,
+        and different month lengths can add 3 days. Without this tolerance, a chore
+        completed on time could skip a month.
+        """
+        earliest = start_date + relativedelta(months=self._period)
+        offset = self._after_offset
+        if self._chore_day is None and self._day_of_month is None:
+            return earliest + timedelta(days=offset)
+        if self._chore_day is not None:
+            return earliest - timedelta(days=9)
+        return earliest - timedelta(days=3 if offset else 0)
+
+    @property
+    def _after_offset(self) -> int:
+        """Return the due date offset, which is not used with a period of 1."""
+        return 0 if self._period == 1 else self._due_date_offset
+
+    def _date_in_month(self, month: date) -> date:
+        """Return the chosen day in the month."""
+        if self._chore_day is None:
+            return date_in_month(month.year, month.month, self._day_of_month)
+        weekday = WEEKDAYS.index(self._chore_day)
+        if self._monthly_force_week_numbers:
+            order = self._week_order_number
+            if order < 0:
+                return last_week_date(month, weekday, order)
+            return MonthlyChore.nth_week_date(order, month, weekday)
+        order = self._weekday_order_number
+        if order < 0:
+            return last_weekday_date(month, weekday, order)
+        return MonthlyChore.nth_weekday_date(order, month, weekday)
+
+    def _first_match(self, day: date) -> date:
+        """Find the first chosen day of a month from day on."""
+        if self._chore_day is None and self._day_of_month is None:
+            return day
+        offset = timedelta(days=self._after_offset)
+        # The chosen day of the previous month can be in this month
+        month = day + relativedelta(months=-1, day=1)
+        while (match := self._date_in_month(month) + offset) < day:
+            month += relativedelta(months=1)
+        return match
 
     def _find_candidate_date(self, day1: date) -> date | None:
         schedule_start_date = self._calculate_schedule_start_date()

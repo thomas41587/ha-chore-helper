@@ -8,6 +8,7 @@ from dateutil.relativedelta import relativedelta
 from homeassistant.config_entries import ConfigEntry
 
 from . import const
+from .after_schedule import date_in_month
 from .chore import Chore
 
 
@@ -29,6 +30,16 @@ class YearlyChore(Chore):
 
     def _add_period_offset(self, start_date: date) -> date:
         return start_date + relativedelta(years=self._period)
+
+    def _first_match(self, day: date) -> date:
+        """Find the first chosen month and day from day on."""
+        if not self._date:
+            return day
+        month, day_of_month = (int(part) for part in self._date.split("/"))
+        match = date_in_month(day.year, month, day_of_month)
+        if match < day:
+            match = date_in_month(day.year + 1, month, day_of_month)
+        return match
 
     def _find_candidate_date(self, day1: date) -> date | None:
         """Calculate possible date, for yearly frequency."""

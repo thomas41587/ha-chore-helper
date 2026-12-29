@@ -190,7 +190,7 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
             try:
                 entity = hass.data[const.DOMAIN][const.SENSOR_PLATFORM][entity_id]
                 entity.last_completed = dt_util.as_local(last_completed)
-                entity.update_state()
+                await entity.async_update_after_completion()
             except KeyError as err:
                 LOGGER.error(
                     "Failed setting last completed for %s - %s", entity_id, err

@@ -16,6 +16,7 @@ from homeassistant.const import (
 from homeassistant.helpers.restore_state import RestoreEntity
 
 from . import const, helpers
+from .after_schedule import find_after_date
 from .const import LOGGER
 from .calendar import EntitiesCalendarData
 
@@ -270,6 +271,25 @@ class Chore(RestoreEntity):
         """
         raise NotImplementedError
 
+    def _first_match(self, day: date) -> date:
+        """Find the first date from day on that matches the chosen day, if any.
+
+        Only used for "after" chores that were completed.
+        """
+        return day
+
+    def _find_next_date(self, day1: date) -> date | None:
+        """Find the next possible date for "every" and "after" chores."""
+        if self._frequency[:6] != "after-" or self.last_completed is None:
+            return self._find_candidate_date(day1)
+        return find_after_date(
+            day1,
+            self._calculate_schedule_start_date(),
+            self._first_match,
+            self._add_period_offset,
+            self.move_to_range,
+        )
+
     async def _async_ready_for_update(self) -> bool:
         """Check if the entity is ready for the update.
 
@@ -327,7 +347,7 @@ class Chore(RestoreEntity):
         start_date: date = self._calculate_start_date()
         for _ in range(int(self._forecast_dates) + 1):
             try:
-                next_due_date = self._find_candidate_date(start_date)
+                next_due_date = self._find_next_date(start_date)
             except (TypeError, ValueError):
                 break
             if next_due_date is None:
@@ -464,6 +484,19 @@ class Chore(RestoreEntity):
         self.hass.bus.async_fire("chore_helper_loaded", event_data)
         if not self._manual:
             self.update_state()
+
+    async def async_update_after_completion(self) -> None:
+        """Recalculate the due dates and the state at once after a completion."""
+        await self._async_load_due_dates()
+        self.hass.bus.async_fire(
+            "chore_helper_loaded",
+            {
+                "entity_id": self.entity_id,
+                "due_dates": helpers.dates_to_texts(self._due_dates),
+            },
+        )
+        self.update_state()
+        self.async_write_ha_state()
 
     def update_state(self) -> None:
         """Pick the first event from chore dates, update attributes."""
