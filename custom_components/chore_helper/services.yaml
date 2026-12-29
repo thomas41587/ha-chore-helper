@@ -53,6 +53,27 @@ remove_date:
     date:
       description: Chore date to remove.
       example: '"2020-08-16"'
+clear_dates:
+  description: Clear manually added, removed and moved chore dates.
+  target:
+    entity:
+      integration: chore_helper
+      domain: sensor
+  fields:
+    entity_id:
+      description: The chore_helper sensor entity_id.
+      example: sensor.sweep_floor
+    type:
+      description: Which dates to clear - add, remove and/or offset. Clears all of them by default.
+      example: '["remove"]'
+      selector:
+        select:
+          multiple: true
+          translation_key: clear_dates_type
+          options:
+            - add
+            - remove
+            - offset
 update_state:
   description: Update the entity state and attributes. Used with the manual_update option, do defer the update after changing the automatically created schedule by automation triggered by the chore_helper_loaded event.
   target:

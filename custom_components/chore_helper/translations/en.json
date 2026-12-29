@@ -105,6 +105,15 @@
             "date": "Invalid date format!"
         }
     },
+    "selector": {
+        "clear_dates_type": {
+            "options": {
+                "add": "Added dates",
+                "remove": "Removed dates",
+                "offset": "Moved dates"
+            }
+        }
+    },
     "services": {
         "add_date": {
             "name": "Add date",
@@ -117,6 +126,20 @@
                 "date": {
                     "name": "Date",
                     "description": "Chore date to add."
+                }
+            }
+        },
+        "clear_dates": {
+            "name": "Clear dates",
+            "description": "Clear manually added, removed and moved chore dates.",
+            "fields": {
+                "entity_id": {
+                    "name": "Entity ID",
+                    "description": "The chore sensor entity_id"
+                },
+                "type": {
+                    "name": "Type",
+                    "description": "Which dates to clear. Clears all of them if not set."
                 }
             }
         },
