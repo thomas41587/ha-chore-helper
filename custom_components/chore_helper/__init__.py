@@ -20,7 +20,7 @@ from homeassistant.const import (
 from homeassistant.core import HomeAssistant, ServiceCall
 import voluptuous as vol
 
-from . import const, helpers
+from . import calendar_sync, const, helpers
 from .const import LOGGER
 
 PLATFORMS: list[str] = [const.SENSOR_PLATFORM]
@@ -198,6 +198,7 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
 
     hass.data.setdefault(const.DOMAIN, {})
     hass.data[const.DOMAIN].setdefault(const.SENSOR_PLATFORM, {})
+    await calendar_sync.async_setup(hass)
     hass.services.async_register(
         const.DOMAIN,
         "complete",
@@ -248,6 +249,7 @@ async def async_remove_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> 
         LOGGER.info("Successfully removed sensor from the chore_helper integration")
     except ValueError:
         pass
+    calendar_sync.async_remove_chore(hass, config_entry.entry_id)
 
 
 async def update_listener(hass: HomeAssistant, entry: ConfigEntry) -> None:

@@ -14,7 +14,11 @@
                     "icon_today": "Icon due today (mdi:bell) - optional",
                     "icon_overdue": "Icon overdue (mdi:bell-alert) - optional",
                     "forecast_dates": "Number of future due dates to forecast",
-                    "show_overdue_today": "Show overdue chore today on calendar"
+                    "show_overdue_today": "Show overdue chore today on calendar",
+                    "target_calendar": "Also add the next due date to this calendar"
+                },
+                "data_description": {
+                    "target_calendar": "Only calendars that can create events are listed. When the date changes, the old event is deleted if the calendar supports it (such as Google Calendar and Local Calendar). In other calendars it stays, and you have to delete it yourself."
                 }
             },
             "detail": {
@@ -68,7 +72,11 @@
                     "icon_today": "Icon due today (mdi:bell) - optional",
                     "icon_overdue": "Icon overdue (mdi:bell-alert) - optional",
                     "forecast_dates": "Number of future due dates to forecast",
-                    "show_overdue_today": "Show overdue chore today on calendar"
+                    "show_overdue_today": "Show overdue chore today on calendar",
+                    "target_calendar": "Also add the next due date to this calendar"
+                },
+                "data_description": {
+                    "target_calendar": "Only calendars that can create events are listed. When the date changes, the old event is deleted if the calendar supports it (such as Google Calendar and Local Calendar). In other calendars it stays, and you have to delete it yourself."
                 }
             },
             "detail": {

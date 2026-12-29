@@ -15,7 +15,7 @@ from homeassistant.const import (
 )
 from homeassistant.helpers.restore_state import RestoreEntity
 
-from . import const, helpers
+from . import calendar_sync, const, helpers
 from .const import LOGGER
 from .calendar import EntitiesCalendarData
 
@@ -149,9 +149,14 @@ class Chore(RestoreEntity):
                 self.entity_id
             )
 
+        # After a restore, the next update calculates the date and syncs it
+        if self._next_due_date is not None and (self._last_updated or self._manual):
+            calendar_sync.async_request_sync(self)
+
     async def async_will_remove_from_hass(self) -> None:
         """When sensor is removed from HA, remove it and its calendar entity."""
         await super().async_will_remove_from_hass()
+        calendar_sync.async_unload_chore(self.hass, self.config_entry.entry_id)
         del self.hass.data[const.DOMAIN][const.SENSOR_PLATFORM][self.entity_id]
         if const.CALENDAR_PLATFORM in self.hass.data[const.DOMAIN]:
             self.hass.data[const.DOMAIN][const.CALENDAR_PLATFORM].remove_entity(
@@ -529,6 +534,8 @@ class Chore(RestoreEntity):
                     >= start_date
                 ]
             )
+
+        calendar_sync.async_request_sync(self)
 
     def calculate_day1(self, day1: date, schedule_start_date: date) -> date:
         """Calculate day1."""
