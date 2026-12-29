@@ -29,7 +29,13 @@ class YearlyChore(Chore):
         self._date = due_date if due_date is not None and due_date != "0" else None
 
     def _add_period_offset(self, start_date: date) -> date:
-        return start_date + relativedelta(years=self._period)
+        """Add the period, used for "after" chores.
+
+        With a chosen date, start looking half a year earlier. That finds the due date
+        closest to the full period, so completing a chore late does not skip a year.
+        """
+        earliest = start_date + relativedelta(years=self._period)
+        return earliest - relativedelta(months=6) if self._date else earliest
 
     def _due_date(self, year: int, start_date: date) -> date:
         """Return the due date in a year, 28 February if there is no 29th."""
@@ -38,6 +44,13 @@ class YearlyChore(Chore):
         else:
             month, day = start_date.month, start_date.day
         return date(year, month, min(day, monthrange(year, month)[1]))
+
+    def _first_match(self, day: date) -> date:
+        """Find the first chosen month and day from day on."""
+        if not self._date:
+            return day
+        match = self._due_date(day.year, day)
+        return match if match >= day else self._due_date(day.year + 1, day)
 
     def _find_candidate_date(self, day1: date) -> date | None:
         """Calculate possible date, for yearly frequency."""

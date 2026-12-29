@@ -312,29 +312,29 @@ async def test_offset_without_date(
         check(hass, day, date(2026, 1, 19))
 
 
-# Recorded with the code before the fix. Due 2026-01-12, completed 1 day early, on time
+# Counted from the completion, and updated at once (issue 76). Due 2026-01-12, completed 1 day early, on time
 # and 1 day late: the due date on the day of completion and on the two days after it.
 AFTER = [
-    ("after-n-days", 3, -1, ["2026-01-12", "2026-01-14", "2026-01-14"]),
+    ("after-n-days", 3, -1, ["2026-01-14", "2026-01-14", "2026-01-14"]),
     ("after-n-days", 3, 0, ["2026-01-15", "2026-01-15", "2026-01-15"]),
-    ("after-n-days", 3, 1, ["2026-01-15", "2026-01-16", "2026-01-16"]),
-    ("after-n-weeks", 2, -1, ["2026-01-12", "2026-01-25", "2026-01-25"]),
+    ("after-n-days", 3, 1, ["2026-01-16", "2026-01-16", "2026-01-16"]),
+    ("after-n-weeks", 2, -1, ["2026-01-25", "2026-01-25", "2026-01-25"]),
     ("after-n-weeks", 2, 0, ["2026-01-26", "2026-01-26", "2026-01-26"]),
-    ("after-n-weeks", 2, 1, ["2026-01-26", "2026-01-27", "2026-01-27"]),
-    ("after-n-months", 2, -1, ["2026-01-12", "2026-03-11", "2026-03-11"]),
+    ("after-n-weeks", 2, 1, ["2026-01-27", "2026-01-27", "2026-01-27"]),
+    ("after-n-months", 2, -1, ["2026-03-11", "2026-03-11", "2026-03-11"]),
     ("after-n-months", 2, 0, ["2026-03-12", "2026-03-12", "2026-03-12"]),
-    ("after-n-months", 2, 1, ["2026-03-12", "2026-03-13", "2026-03-13"]),
-    ("after-n-years", 1, -1, ["2026-01-12", "2027-01-11", "2027-01-11"]),
+    ("after-n-months", 2, 1, ["2026-03-13", "2026-03-13", "2026-03-13"]),
+    ("after-n-years", 1, -1, ["2027-01-11", "2027-01-11", "2027-01-11"]),
     ("after-n-years", 1, 0, ["2027-01-12", "2027-01-12", "2027-01-12"]),
-    ("after-n-years", 1, 1, ["2027-01-12", "2027-01-13", "2027-01-13"]),
+    ("after-n-years", 1, 1, ["2027-01-13", "2027-01-13", "2027-01-13"]),
 ]
 
 
 @pytest.mark.parametrize(("frequency", "period", "shift", "expected"), AFTER)
-async def test_after_chores_unchanged(
+async def test_after_chores(
     hass: HomeAssistant, freezer, setup_chore, frequency, period, shift, expected
 ) -> None:
-    """The fix does not change "after" chores."""
+    """An "after" chore counts from the day of completion."""
     freezer.move_to("2026-01-05 12:00:00+00:00")
     await setup_chore(
         hidden=True, frequency=frequency, period=period, start_date="2026-01-12"
@@ -349,16 +349,14 @@ async def test_after_chores_unchanged(
     assert seen == expected
 
 
-async def test_after_chore_backdated_unchanged(
-    hass: HomeAssistant, freezer, setup_chore
-) -> None:
-    """Backdating an "after" chore gives the same dates as before the fix."""
+async def test_after_chore_backdated(hass: HomeAssistant, freezer, setup_chore) -> None:
+    """Backdating an "after" chore counts from the given date."""
     freezer.move_to("2026-01-05 12:00:00+00:00")
     await setup_chore(
         hidden=True, frequency="after-n-days", period=3, start_date="2026-01-06"
     )
     await go_to(hass, freezer, date(2026, 1, 13))
     await call(hass, "complete", last_completed="2026-01-12 18:00:00")
-    check(hass, date(2026, 1, 13), date(2026, 1, 12))
+    check(hass, date(2026, 1, 13), date(2026, 1, 15))
     await go_to(hass, freezer, date(2026, 1, 14))
     check(hass, date(2026, 1, 14), date(2026, 1, 15))

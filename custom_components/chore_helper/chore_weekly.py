@@ -31,6 +31,13 @@ class WeeklyChore(Chore):
     def _add_period_offset(self, start_date: date) -> date:
         return start_date + relativedelta(weeks=self._period)
 
+    def _first_match(self, day: date) -> date:
+        """Find the first chosen weekday from day on."""
+        if self._chore_day is None:
+            return day
+        weekday = WEEKDAYS.index(self._chore_day)
+        return day + relativedelta(days=(weekday - day.weekday()) % 7)
+
     def _find_candidate_date(self, day1: date) -> date | None:
         """Calculate possible date, for weekly frequency."""
         start_date = self._calculate_schedule_start_date()

@@ -20,6 +20,11 @@ class BlankChore(Chore):
         self._due_dates.clear()
         return
 
+    async def async_update_after_completion(self) -> None:
+        """Update the state only, there is no schedule to recalculate."""
+        self.update_state()
+        self.async_write_ha_state()
+
     async def async_update(self) -> None:
         """Get the latest data and updates the states."""
         if not await self._async_ready_for_update() or not self.hass.is_running:

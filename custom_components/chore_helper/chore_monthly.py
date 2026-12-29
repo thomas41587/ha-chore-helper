@@ -186,14 +186,50 @@ class MonthlyChore(Chore):
         return None
 
     def _add_period_offset(self, start_date: date) -> date:
-        return start_date + relativedelta(months=self._period)
+        """Add the period, used for "after" chores.
+
+        With a chosen day, start looking half a month earlier. That finds the due date
+        closest to the full period, so completing a chore a few days late does not
+        skip a month.
+        """
+        earliest = start_date + relativedelta(months=self._period)
+        if self._chore_day is not None or self._day_of_month is not None:
+            return earliest - timedelta(days=14)
+        # The offset is only used for longer periods
+        return earliest + timedelta(
+            days=0 if self._period == 1 else self._due_date_offset
+        )
+
+    def _first_match(self, day: date) -> date:
+        """Find the first chosen day of a month from day on."""
+        if self._chore_day is None and self._day_of_month is None:
+            return day
+        # The chosen day of the previous month can be in this month
+        month_index = _month_index(day) - 1
+        while (match := self._due_date(month_index, day)) < day:
+            month_index += 1
+        return match
+
+    def _completed_early(self, day1: date, start_date: date) -> bool:
+        """Check if the chore was already completed for the month of day1.
+
+        A completion counts for the closest due date. A chore due on the 31st and
+        completed on the 1st was completed late, not early for the new month.
+        """
+        if self.last_completed is None:
+            return False
+        completed = self.last_completed.date()
+        month_index = _month_index(day1)
+        if _month_index(completed) != month_index:
+            return False
+        due_date = self._due_date(month_index, start_date)
+        previous = self._due_date(month_index - self._period, start_date)
+        return due_date - completed <= completed - previous
 
     def _find_candidate_date(self, day1: date) -> date | None:
         schedule_start_date = self._calculate_schedule_start_date()
         day1 = self.calculate_day1(day1, schedule_start_date)
-        if self.last_completed is not None and _month_index(
-            self.last_completed
-        ) == _month_index(day1):
+        if self._completed_early(day1, schedule_start_date):
             day1 = day1 + relativedelta(months=1, day=1)
 
         first_month = _month_index(schedule_start_date)
@@ -203,8 +239,6 @@ class MonthlyChore(Chore):
         )
         if first_due_month is None:
             return None
-        if self._frequency.startswith("after-") and self.last_completed is not None:
-            first_month = first_due_month
         month_index = self._find_due_month(
             day1, first_month, self._period, schedule_start_date
         )

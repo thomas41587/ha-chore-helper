@@ -164,11 +164,25 @@ def test_every_12_months_completed_in_due_month() -> None:
 
 
 def test_after_months_first_day_after_period() -> None:
-    """An after chore is due on the first matching day once the period is over."""
+    """An after chore is due on the matching day closest to the full period."""
     dates = schedule(
         MonthlyChore, "after-n-months", date(2026, 3, 5), period=6.0, day_of_month=1.0
     )
-    assert dates[:2] == [date(2026, 10, 1), date(2027, 4, 1)]
+    assert dates[:2] == [date(2026, 9, 1), date(2027, 3, 1)]
+
+
+@pytest.mark.parametrize(
+    ("completed", "due"),
+    [
+        (date(2026, 1, 31), date(2026, 2, 28)),  # on time
+        (date(2026, 2, 1), date(2026, 2, 28)),  # a day late: February is still due
+        (date(2026, 2, 27), date(2026, 3, 31)),  # a day early
+    ],
+)
+def test_every_month_completed_around_month_end(completed: date, due: date) -> None:
+    """A completion counts for the closest due date."""
+    dates = schedule(MonthlyChore, "every-n-months", completed, day_of_month=31.0)
+    assert dates[0] == due
 
 
 def test_after_months_waits_for_range() -> None:
@@ -182,7 +196,7 @@ def test_after_months_waits_for_range() -> None:
         last_month="dec",
         forecast_dates=0.0,
     )
-    assert dates == [date(2027, 7, 6)]
+    assert dates == [date(2027, 7, 1)]
 
 
 @pytest.mark.parametrize("year", range(2020, 2032))
