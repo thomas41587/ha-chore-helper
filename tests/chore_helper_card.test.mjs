@@ -161,3 +161,34 @@ test("names cannot inject placeholders or special replacement patterns", () => {
     "Done: $& {name} <i>",
   );
 });
+
+test("last_completed_by resolves the person's friendly name", () => {
+  const states = {
+    "person.anna": { state: "home", attributes: { friendly_name: "Anna" } },
+    "sensor.a": chore("A", TODAY, { last_completed_by: "person.anna" }),
+    "sensor.b": chore("B", TODAY, { last_completed_by: "person.ben" }),
+    "sensor.c": chore("C", TODAY),
+  };
+  const items = selectChores(
+    { states, entities: {} },
+    normalizeConfig({}),
+    ["sensor.a", "sensor.b", "sensor.c"],
+    TODAY,
+  );
+  assert.deepEqual(
+    items.map(({ name, completedBy }) => [name, completedBy]),
+    [
+      ["A", "Anna"],
+      ["B", "person.ben"],
+      ["C", null],
+    ],
+  );
+  assert.equal(
+    translate("en", "last_done_by", { name: "Anna" }),
+    "Last done by Anna",
+  );
+  assert.equal(
+    translate("de", "last_done_by", { name: "Anna" }),
+    "Zuletzt erledigt von Anna",
+  );
+});

@@ -8,7 +8,8 @@ The integration comes with a card that lists your chores, soonest first, with a 
 each one. There is nothing to install or add as a resource: restart Home Assistant after the update,
 reload the browser page, then edit a dashboard, select **Add card** and search for "Chore Helper".
 
-The card finds all chores by itself. Select a chore to open its details.
+The card finds all chores by itself. If a chore has a `last_completed_by` person, the card shows
+who last completed it. Select a chore to open its details.
 
 ```yaml
 type: custom:chore-helper-card

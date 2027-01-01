@@ -27,6 +27,7 @@ const TEXTS = {
     in_days: "Due in {days} days",
     at_time: "{due}, {time}",
     no_date: "No due date",
+    last_done_by: "Last done by {name}",
     unavailable: "Unavailable",
     empty_due: "No chores are due.",
     empty_upcoming: "No upcoming chores.",
@@ -57,6 +58,7 @@ const TEXTS = {
     in_days: "In {days} Tagen fällig",
     at_time: "{due}, {time}",
     no_date: "Kein Fälligkeitsdatum",
+    last_done_by: "Zuletzt erledigt von {name}",
     unavailable: "Nicht verfügbar",
     empty_due: "Keine Aufgaben fällig.",
     empty_upcoming: "Keine anstehenden Aufgaben.",
@@ -185,6 +187,14 @@ export function selectChores(hass, config, ids, today) {
       if (days === null || attributes.upcoming === false) continue;
     }
 
+    const completedById = attributes.last_completed_by;
+    const completedBy = completedById
+      ? String(
+          hass.states[completedById]?.attributes?.friendly_name ??
+            completedById,
+        )
+      : null;
+
     chores.push({
       id,
       name: String(attributes.friendly_name ?? id),
@@ -193,6 +203,7 @@ export function selectChores(hass, config, ids, today) {
       dueTime: attributes.due_time ?? null,
       overdue: days !== null && (days < 0 || attributes.overdue === true),
       unavailable: state.state === "unavailable",
+      completedBy,
       notes: config.showNotes ? String(attributes.notes ?? "").trim() : "",
     });
   }
@@ -238,8 +249,8 @@ const STYLES = `
   ha-icon { flex: none; color: var(--state-icon-color, var(--primary-color)); }
   .overdue ha-icon, .overdue .due { color: var(--error-color); }
   .text { min-width: 0; overflow-wrap: anywhere; }
-  .name, .due, .notes { display: block; }
-  .due, .notes { color: var(--secondary-text-color); font-size: 0.875em; }
+  .name, .due, .completed-by, .notes { display: block; }
+  .due, .completed-by, .notes { color: var(--secondary-text-color); font-size: 0.875em; }
   .notes { white-space: pre-line; }
   .action {
     flex: none;
@@ -392,6 +403,9 @@ class ChoreHelperCard extends (globalThis.HTMLElement ?? Object) {
     ).map((chore) => ({
       ...chore,
       due: dueText(chore, this._hass.language, this._hass.locale),
+      lastDoneBy: chore.completedBy
+        ? this._t("last_done_by", { name: chore.completedBy })
+        : "",
       busy: this._busy.has(chore.id),
     }));
     const drawn = JSON.stringify([
@@ -441,6 +455,9 @@ class ChoreHelperCard extends (globalThis.HTMLElement ?? Object) {
       element("span", "name", chore.name),
       element("span", "due", chore.due),
     );
+    if (chore.lastDoneBy) {
+      text.append(element("span", "completed-by", chore.lastDoneBy));
+    }
     if (chore.notes) text.append(element("span", "notes", chore.notes));
     info.append(icon, text);
 
