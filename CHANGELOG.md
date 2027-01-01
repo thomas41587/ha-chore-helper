@@ -2,6 +2,13 @@
 
 The numbers link to the issues and pull requests of the [original project](https://github.com/VolantisDev/ha-chore-helper).
 
+## 0.6.1
+
+Nothing changes for your chores.
+
+- The automatic checks now run all tests with the library versions that Home Assistant 2026.12.3 uses, and the Marketplace check runs without exceptions.
+- The ZIP file of a release is built automatically.
+
 ## 0.6.0
 
 The first release of this fork, based on Chore Helper 0.5.2.
