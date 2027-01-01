@@ -1,5 +1,6 @@
 -r requirements_lint.txt
-# Contains the matching version of Home Assistant
+# The library versions that Home Assistant itself uses. Keep the version in both lines the same.
+-c https://raw.githubusercontent.com/home-assistant/core/2026.12.3/homeassistant/package_constraints.txt
 pytest-homeassistant==2026.12.3
 python-dateutil>=2.8.2
 # For the tests with the Local Calendar integration
